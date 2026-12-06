@@ -6,14 +6,14 @@ extension MatchView {
             ScrollView {
                 VStack(spacing: 26) {
                     VStack(spacing: 12) {
-                        Text("♔")
-                            .font(.system(size: 44, weight: .semibold, design: .serif))
-                            .foregroundStyle(.white)
+                        PawnIconShape()
+                            .fill(.white)
+                            .frame(width: 40, height: 40)
                             .frame(width: 72, height: 72)
-                            .background(vm.theme.sealBackground, in: .rect(cornerRadius: 19))
+                            .background(Color(red: 49.0 / 255.0, green: 59.0 / 255.0, blue: 86.0 / 255.0), in: .rect(cornerRadius: 19))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 15)
-                                    .strokeBorder(.white.opacity(0.45), lineWidth: 1)
+                                    .strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98).opacity(0.48), lineWidth: 1.2)
                                     .padding(5)
                             }
                             .accessibilityHidden(true)

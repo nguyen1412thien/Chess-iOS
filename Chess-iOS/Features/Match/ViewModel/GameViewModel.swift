@@ -52,7 +52,10 @@ final class GameViewModel {
 
     // PvP State
     var pvpRoom: PvPRoom?
+    var pvpToken: String?
     var pvpLocalSide: Side?
+    var pvpChatMessages: [PvPChatMessage] = []
+    var isPvpChatOpen = false
     var pvpMoveError: String?
     var pvpRematchError: String?
     var pvpRematchNotice: String?

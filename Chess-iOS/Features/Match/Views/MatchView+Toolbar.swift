@@ -92,7 +92,7 @@ extension MatchView {
             flipBoard: { vm.flipBoard() },
             openSaves: { sheet = .saves },
             startNewGame: requestNewGame,
-            openLobby: { showPvPComingSoon = true }
+            openLobby: { sheet = .lobby }
         )
         .equatable()
     }
@@ -115,6 +115,9 @@ extension MatchView {
     }
 
     func returnToMainMenu() {
+        if vm.mode == .pvp {
+            vm.leavePvpRoom()
+        }
         inGame = false
     }
 

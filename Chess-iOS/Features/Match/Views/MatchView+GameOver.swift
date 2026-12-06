@@ -14,7 +14,9 @@ extension MatchView {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            if !showsRematchChoices {
+            if vm.mode == .pvp {
+                pvpGameOverActions
+            } else if !showsRematchChoices {
                 HStack(spacing: 8) {
                     Button {
                         vm.replayIndex = vm.history.count
@@ -43,11 +45,81 @@ extension MatchView {
                 }
             }
         }
-        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 234)
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 250)
         .multilineTextAlignment(.center)
         .padding(20)
         .chessGlass(RoundedRectangle(cornerRadius: 24))
         .shadow(color: .black.opacity(0.4), radius: 20)
+    }
+
+    @ViewBuilder
+    private var pvpGameOverActions: some View {
+        if let notice = vm.pvpRematchNotice {
+            Text(notice)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        if let error = vm.pvpRematchError {
+            Text(error)
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+
+        if let offer = vm.pvpRoom?.rematchOffer, offer.fromSide != vm.pvpLocalSide {
+            HStack(spacing: 8) {
+                Button {
+                    vm.respondPvpRematch(accept: false)
+                } label: {
+                    gameOverButtonLabel("Từ chối", fillsWidth: true)
+                }
+                .buttonStyle(.glass)
+                .disabled(vm.isSendingRematch)
+
+                Button {
+                    vm.respondPvpRematch(accept: true)
+                } label: {
+                    gameOverButtonLabel("Chấp nhận", fillsWidth: true)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(vm.isSendingRematch)
+            }
+        } else if vm.pvpRoom?.rematchOffer != nil {
+            Button {
+                vm.replayIndex = vm.history.count
+            } label: {
+                gameOverButtonLabel("Xem lại", fillsWidth: true)
+            }
+            .buttonStyle(.glass)
+            .disabled(vm.history.isEmpty)
+        } else if vm.pvpRoom?.blackName != nil {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Button {
+                        vm.sendPvpRematchOffer(swapSides: true)
+                    } label: {
+                        gameOverButtonLabel("Đổi phe", fillsWidth: true)
+                    }
+                    .buttonStyle(.glass)
+                    .disabled(vm.isSendingRematch)
+
+                    Button {
+                        vm.sendPvpRematchOffer(swapSides: false)
+                    } label: {
+                        gameOverButtonLabel("Đấu lại", fillsWidth: true)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(vm.isSendingRematch)
+                }
+
+                Button {
+                    vm.replayIndex = vm.history.count
+                } label: {
+                    gameOverButtonLabel("Xem lại", fillsWidth: true)
+                }
+                .buttonStyle(.glass)
+                .disabled(vm.history.isEmpty)
+            }
+        }
     }
 
     func gameOverButtonLabel(_ title: LocalizedStringKey, fillsWidth: Bool = false) -> some View {

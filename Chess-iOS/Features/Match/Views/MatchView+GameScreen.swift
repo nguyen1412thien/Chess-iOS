@@ -146,7 +146,8 @@ extension MatchView {
                     .foregroundStyle(.red)
             }
 
-            if vm.mode == .pvp, vm.pvpRoom != nil {
+            if vm.mode == .pvp, let room = vm.pvpRoom {
+                PvPRoomBanner(room: room, localSide: vm.pvpLocalSide)
                 MatchClockView(vm: vm)
             }
         }
@@ -156,5 +157,43 @@ extension MatchView {
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
         .contentShape(.rect(cornerRadius: 16))
         .onTapGesture { vm.clearSelection() }
+    }
+}
+
+private struct PvPRoomBanner: View {
+    let room: PvPRoom
+    let localSide: Side?
+
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                UIPasteboard.general.string = room.code
+                copied = true
+                Task {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    copied = false
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Phòng: \(room.code)")
+                        .font(.caption.monospaced().weight(.bold))
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.caption2)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Color.accentColor.opacity(0.14), in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 4)
+
+            Text("\(room.whiteName) vs \(room.blackName ?? "Đang chờ...")")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
     }
 }

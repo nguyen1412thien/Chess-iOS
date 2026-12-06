@@ -43,7 +43,6 @@ struct MatchView: View {
     @State var sheet: MatchSheet?
     @State var confirmation: MatchConfirmation?
     @State var showsRematchChoices = false
-    @State var showPvPComingSoon = false
 
     var accent: Color { vm.theme.accentColor }
     let toolbarHeight: CGFloat = 62
@@ -79,11 +78,6 @@ struct MatchView: View {
                     onCancel: { vm.cancelPromotion() }
                 )
             }
-        }
-        .alert("Trực Tuyến", isPresented: $showPvPComingSoon) {
-            Button("Đã hiểu", role: .cancel) {}
-        } message: {
-            Text("Tính năng đang phát triển.")
         }
         .alert(
             confirmationTitle,

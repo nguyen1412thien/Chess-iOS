@@ -76,7 +76,7 @@ extension MatchView {
             case .ai:
                 sheet = .aiSetup
             case .pvp:
-                showPvPComingSoon = true
+                sheet = .lobby
             case .local:
                 vm.startNewGame(mode: .local)
                 inGame = true

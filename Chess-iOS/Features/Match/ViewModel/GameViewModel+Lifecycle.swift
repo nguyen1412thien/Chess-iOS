@@ -36,6 +36,9 @@ extension GameViewModel {
             }
             return "Hòa cờ • \(gameOverReason)"
         }
+        if mode == .pvp && pvpRoom?.blackName == nil {
+            return "Đang chờ đối thủ vào phòng..."
+        }
         if mode == .ai && isAIThinking {
             return "Máy đang suy nghĩ..."
         }
@@ -62,7 +65,7 @@ extension GameViewModel {
         case .ai:
             return state.turn == playerSide && !isAIThinking
         case .pvp:
-            return state.turn == pvpLocalSide
+            return pvpRoom?.blackName != nil && state.turn == pvpLocalSide
         }
     }
 
@@ -190,6 +193,9 @@ extension GameViewModel {
         pendingMoveSound = (moveAudioID, record.captured != nil, record.isCheck)
 
         outcome = ChessEngine.outcome(for: nextState, positionCounts: positionCounts)
+        if mode == .pvp {
+            sendPvpMove(move)
+        }
         if outcome.isGameOver {
             handleGameOver()
         } else {
@@ -205,6 +211,9 @@ extension GameViewModel {
 
         let loser: Side = mode == .local ? state.turn : (mode == .pvp ? (pvpLocalSide ?? state.turn) : playerSide)
         outcome = .resignation(winner: loser.opposite)
+        if mode == .pvp {
+            sendPvpResign()
+        }
         handleGameOver()
     }
 

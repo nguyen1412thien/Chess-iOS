@@ -20,29 +20,10 @@ struct CoachChatSheet: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        if vm.coachMessages.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Trợ lý Cờ Vua sẵn sàng hỗ trợ phân tích thế cờ, gợi ý nước đi chuẩn SAN và chiến thuật.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                Text(vm.geminiApiKey.isEmpty ? "Chế độ: Phân tích Offline (ChessAI)" : "Chế độ: Gemini AI + ChessAI")
-                                    .font(.caption)
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(.vertical, 4)
-                        }
-
-                        ForEach(vm.coachMessages) { msg in
-                            chatBubble(msg)
-                        }
-
-                        if vm.isCoachThinking {
-                            HStack(spacing: 6) {
-                                ProgressView().controlSize(.small)
-                                Text("Trợ lý đang phân tích…")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                        if vm.mode == .pvp {
+                            pvpChatContent
+                        } else {
+                            coachChatContent
                         }
 
                         Color.clear.frame(height: 1)
@@ -54,6 +35,9 @@ struct CoachChatSheet: View {
                 .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .scrollDismissesKeyboard(.never)
                 .onChange(of: vm.coachMessages.last?.id) {
+                    proxy.scrollTo(ScrollTarget.latest, anchor: .bottom)
+                }
+                .onChange(of: vm.pvpChatMessages.last?.id) {
                     proxy.scrollTo(ScrollTarget.latest, anchor: .bottom)
                 }
                 .onChange(of: vm.isCoachThinking) {
@@ -76,33 +60,103 @@ struct CoachChatSheet: View {
                 }
             }
             .onAppear {
+                vm.isPvpChatOpen = (vm.mode == .pvp)
                 vm.clearUnreadChat()
+            }
+            .onDisappear {
+                vm.isPvpChatOpen = false
             }
         }
         .presentationDetents([.medium, .large])
         .presentationContentInteraction(.scrolls)
     }
 
+    @ViewBuilder
+    private var pvpChatContent: some View {
+        if vm.pvpChatMessages.isEmpty {
+            Text("Nhắn tin trực tiếp với đối thủ trong phòng \(vm.pvpRoom?.code ?? "").")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+        }
+
+        ForEach(vm.pvpChatMessages) { msg in
+            let isMine = msg.senderSide == vm.pvpLocalSide
+            HStack {
+                if isMine { Spacer(minLength: 40) }
+                VStack(alignment: isMine ? .trailing : .leading, spacing: 3) {
+                    if !isMine {
+                        Text(msg.senderName)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(msg.text)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(
+                            isMine
+                                ? AnyShapeStyle(vm.theme.accentColor.opacity(0.35))
+                                : AnyShapeStyle(.ultraThinMaterial)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+                if !isMine { Spacer(minLength: 40) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var coachChatContent: some View {
+        if vm.coachMessages.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Trợ lý Cờ Vua sẵn sàng hỗ trợ phân tích thế cờ, gợi ý nước đi chuẩn SAN và chiến thuật.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(vm.geminiApiKey.isEmpty ? "Chế độ: Phân tích Offline (ChessAI)" : "Chế độ: Gemini AI + ChessAI")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 4)
+        }
+
+        ForEach(vm.coachMessages) { msg in
+            chatBubble(msg)
+        }
+
+        if vm.isCoachThinking {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Trợ lý đang phân tích…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private var composer: some View {
         VStack(spacing: 8) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(quickPrompts, id: \.self) { chip in
-                        Button(chip) {
-                            vm.askCoach(chip)
+            if vm.mode != .pvp {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(quickPrompts, id: \.self) { chip in
+                            Button(chip) {
+                                vm.askCoach(chip)
+                            }
+                            .font(.caption.weight(.medium))
+                            .buttonStyle(.glass)
+                            .disabled(vm.isCoachThinking)
                         }
-                        .font(.caption.weight(.medium))
-                        .buttonStyle(.glass)
-                        .disabled(vm.isCoachThinking)
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
 
             HStack(spacing: 8) {
-                TextField("Hỏi về thế cờ…", text: $inputText, axis: .vertical)
+                TextField(vm.mode == .pvp ? "Nhắn tin với đối thủ…" : "Hỏi về thế cờ…", text: $inputText, axis: .vertical)
                     .lineLimit(1...4)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -115,7 +169,7 @@ struct CoachChatSheet: View {
                 }
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
-                .disabled(vm.isCoachThinking || inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled((vm.mode != .pvp && vm.isCoachThinking) || inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(.horizontal, 12)
         }
@@ -126,7 +180,11 @@ struct CoachChatSheet: View {
         let message = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else { return }
         inputText = ""
-        vm.askCoach(message)
+        if vm.mode == .pvp {
+            vm.sendPvpChat(message)
+        } else {
+            vm.askCoach(message)
+        }
     }
 
     @ViewBuilder

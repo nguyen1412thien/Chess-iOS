@@ -7,6 +7,8 @@ extension GameViewModel {
             while !Task.isCancelled && mode == .pvp && !gameOver {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, mode == .pvp, !gameOver else { break }
+                // Clock only ticks once both players are in the room
+                guard pvpRoom?.blackName != nil else { continue }
                 if state.turn == .white {
                     whiteRemainingSeconds = max(0, whiteRemainingSeconds - 1)
                     if whiteRemainingSeconds == 0 {

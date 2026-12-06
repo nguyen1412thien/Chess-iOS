@@ -38,6 +38,17 @@ struct PvPLobbySheet: View {
                     .disabled(isLoading || roomCode.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
 
+                if isLoading {
+                    Section {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Đang kết nối máy chủ PvP...")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
                 if let errorMessage {
                     Section {
                         Text(errorMessage)

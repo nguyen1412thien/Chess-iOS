@@ -37,6 +37,7 @@ enum MatchConfirmation: Identifiable {
 struct MatchView: View {
     @Environment(GameViewModel.self) var vm
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @State var inGame = false
     @State var sheet: MatchSheet?

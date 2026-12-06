@@ -2,6 +2,38 @@ import SpriteKit
 import UIKit
 
 extension Chess2DBoardScene {
+    func rebuildPieces() {
+        awaitingMoveContact = false
+        undoChainActive = false
+        movingPieces.removeAll()
+        capturedPieceNode = nil
+        pieceLayer.removeAllChildren()
+        movingPieceLayer.removeAllChildren()
+        pieceNodes.removeAll()
+
+        for r in 0..<8 {
+            for c in 0..<8 {
+                guard let piece = currentState.grid[r][c] else { continue }
+                let sq = Square(r: r, c: c)
+                let node = makePieceNode(piece: piece)
+                node.position = pointForSquare(sq)
+                node.isSelected = (sq == selectedSquare)
+                node.zPosition = node.isSelected ? PieceZOrder.selected : PieceZOrder.resting
+                setElevation(node.isSelected ? liftedElevation : 0, on: node)
+                pieceLayer.addChild(node)
+                pieceNodes[sq] = node
+            }
+        }
+    }
+
+    func makePieceNode(piece: Piece) -> PieceNode {
+        let node = PieceNode(piece: piece, texture: pieceTexture(for: piece))
+        let side = pieceSide
+        node.face.size = CGSize(width: side, height: side)
+        setElevation(0, on: node)
+        return node
+    }
+
     func pieceTexture(for piece: Piece) -> SKTexture {
         let key = "\(theme.rawValue)_\(piece.side.rawValue)_\(piece.kind.rawValue)"
         if let cached = textureCache[key] { return cached }
@@ -27,13 +59,9 @@ extension Chess2DBoardScene {
             let fill = piece.side == .white ? WoodTheme.whitePieceFill : WoodTheme.blackPieceFill
             let stroke = piece.side == .white ? WoodTheme.whitePieceStroke : WoodTheme.blackPieceStroke
 
-            cg.saveGState()
-            cg.setShadow(offset: CGSize(width: 0, height: 3), blur: 5, color: UIColor.black.withAlphaComponent(0.35).cgColor)
-
             let path = stauntonPath(for: piece.kind, in: CGRect(x: 16, y: 12, width: size - 32, height: size - 24))
             fill.setFill()
             path.fill()
-            cg.restoreGState()
 
             stroke.setStroke()
             path.lineWidth = 4.2

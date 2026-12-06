@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 enum ChessTheme: String, Codable, CaseIterable, Identifiable, Sendable {
-    case classicWood = "classic_wood"
     case simpleModern = "simple_modern"
+    case classicWood = "classic_wood"
 
     var id: String { rawValue }
 
@@ -138,4 +138,62 @@ enum ChessTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     func simplePieceResourceName(for piece: Piece) -> String {
         "simple_\(piece.side.rawValue)_\(piece.kind.rawValue)"
     }
+
+    // MARK: - Animation Profile
+
+    var animationProfile: ChessAnimationProfile {
+        switch self {
+        case .classicWood:
+            ChessAnimationProfile(
+                liftScale: 0.09,
+                liftHeightRatio: 0.15,
+                travelBaseDuration: 0.28,
+                travelDistanceFactor: 0.032,
+                travelMaxDuration: 0.48,
+                landingDuration: 0.24,
+                captureLandingDuration: 0.29,
+                checkLandingDuration: 0.22,
+                squashX: 1.05,
+                squashY: 0.95,
+                captureSquashX: 1.08,
+                captureSquashY: 0.92,
+                knightArcHeightRatio: 0.28,
+                normalArcHeightRatio: 0.08
+            )
+        case .simpleModern:
+            ChessAnimationProfile(
+                liftScale: 0.075,
+                liftHeightRatio: 0.12,
+                travelBaseDuration: 0.24,
+                travelDistanceFactor: 0.028,
+                travelMaxDuration: 0.42,
+                landingDuration: 0.21,
+                captureLandingDuration: 0.25,
+                checkLandingDuration: 0.19,
+                squashX: 1.035,
+                squashY: 0.965,
+                captureSquashX: 1.06,
+                captureSquashY: 0.94,
+                knightArcHeightRatio: 0.22,
+                normalArcHeightRatio: 0.04
+            )
+        }
+    }
+}
+
+struct ChessAnimationProfile: Sendable {
+    let liftScale: CGFloat
+    let liftHeightRatio: CGFloat
+    let travelBaseDuration: TimeInterval
+    let travelDistanceFactor: TimeInterval
+    let travelMaxDuration: TimeInterval
+    let landingDuration: TimeInterval
+    let captureLandingDuration: TimeInterval
+    let checkLandingDuration: TimeInterval
+    let squashX: CGFloat
+    let squashY: CGFloat
+    let captureSquashX: CGFloat
+    let captureSquashY: CGFloat
+    let knightArcHeightRatio: CGFloat
+    let normalArcHeightRatio: CGFloat
 }

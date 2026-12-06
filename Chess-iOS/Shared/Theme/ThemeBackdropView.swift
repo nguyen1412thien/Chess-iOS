@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ThemeBackdropView: View {
     @Environment(\.colorScheme) private var colorScheme
-    var theme: ChessTheme = .classicWood
+    var theme: ChessTheme = .simpleModern
 
     var body: some View {
         ZStack {

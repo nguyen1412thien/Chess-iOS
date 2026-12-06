@@ -96,7 +96,7 @@ final class GameViewModel {
            let parsedTheme = ChessTheme(rawValue: rawTheme) {
             self.theme = parsedTheme
         } else {
-            self.theme = .classicWood
+            self.theme = .simpleModern
         }
 
         let sound = defaults.object(forKey: "chess_sound_enabled") as? Bool ?? true

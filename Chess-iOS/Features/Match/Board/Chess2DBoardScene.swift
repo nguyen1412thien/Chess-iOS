@@ -1,7 +1,46 @@
 import SpriteKit
 import UIKit
 
+@MainActor
 final class Chess2DBoardScene: SKScene {
+    // MARK: - Piece Container & Z-Order
+
+    final class PieceNode: SKNode {
+        let face: SKSpriteNode
+        var piece: Piece
+        var elevation: CGFloat = 0
+        var isSelected = false
+
+        init(piece: Piece, texture: SKTexture) {
+            self.piece = piece
+            self.face = SKSpriteNode(texture: texture)
+            super.init()
+            face.zPosition = 1
+            addChild(face)
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+    }
+
+    enum PieceZOrder {
+        static let captured: CGFloat = 0
+        static let resting: CGFloat = 1
+        static let selected: CGFloat = 4
+        static let moving: CGFloat = 10
+    }
+
+    struct DragSession {
+        let touch: UITouch
+        let origin: Square
+        let node: PieceNode
+        let startPoint: CGPoint
+        let wasAlreadySelected: Bool
+        var isDragging = false
+        var hoveredSquare: Square?
+    }
+
     // Callbacks
     var onMoveContact: ((Int) -> Void)?
     var onUndoMoveContact: ((Int) -> Void)?
@@ -10,9 +49,10 @@ final class Chess2DBoardScene: SKScene {
     var onDeselect: (() -> Void)?
 
     // State
-    var theme: ChessTheme = .classicWood
+    var theme: ChessTheme = .simpleModern
     var currentState: ChessState = .initial
     var isFlipped = false
+    var reduceMotion = false
     var selectedSquare: Square?
     var legalMoves: [Move] = []
     var lastMove: Move?
@@ -24,6 +64,8 @@ final class Chess2DBoardScene: SKScene {
     var lastMoveAudioID = 0
     var lastOpeningAnimationID = 0
     var lastUndoMoveAudioID = 0
+    var lastReportedAudioID = 0
+    var lastReportedUndoAudioID = 0
     var hasRenderedOnce = false
 
     // Layout metrics
@@ -34,36 +76,40 @@ final class Chess2DBoardScene: SKScene {
     // Layers
     let boardLayer = SKNode()
     let highlightLayer = SKNode()
-    let pieceLayer = SKNode()
     let hintLayer = SKNode()
-    let dragLayer = SKNode()
+    let pieceLayer = SKNode()
+    let movingPieceLayer = SKNode()
 
-    var pieceNodes: [Square: SKSpriteNode] = [:]
+    var pieceNodes: [Square: PieceNode] = [:]
     var textureCache: [String: SKTexture] = [:]
+    var movingPieces: [PieceNode] = []
+    var capturedPieceNode: PieceNode?
+    var awaitingMoveContact = false
+    var undoChainActive = false
+    var pendingDraggedDrop = false
 
     // Dragging
-    var draggingFrom: Square?
-    var draggingNode: SKSpriteNode?
-    var dragStartPoint: CGPoint = .zero
-    var isDraggingPiece = false
+    var dragSession: DragSession?
+    var dragHoverNode: SKNode?
 
     override func didMove(to view: SKView) {
         backgroundColor = .clear
         boardLayer.zPosition = 0
         highlightLayer.zPosition = 10
-        pieceLayer.zPosition = 20
-        hintLayer.zPosition = 30
-        dragLayer.zPosition = 50
+        hintLayer.zPosition = 20
+        pieceLayer.zPosition = 30
+        movingPieceLayer.zPosition = 40
 
         addChild(boardLayer)
         addChild(highlightLayer)
-        addChild(pieceLayer)
         addChild(hintLayer)
-        addChild(dragLayer)
+        addChild(pieceLayer)
+        addChild(movingPieceLayer)
 
         recalculateLayout()
         rebuildBoardSurface()
-        syncPieces(animated: false, move: nil, audioID: 0)
+        rebuildPieces()
+        updateSelection()
         refreshHighlightsAndHints()
         hasRenderedOnce = true
     }
@@ -71,6 +117,7 @@ final class Chess2DBoardScene: SKScene {
     override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
         guard size.width > 10 && size.height > 10 else { return }
+        cancelDrag(animated: false)
         recalculateLayout()
         rebuildBoardSurface()
         repositionAllPieces()
@@ -121,6 +168,7 @@ final class Chess2DBoardScene: SKScene {
         lastMove: Move?,
         coachMove: Move?,
         inCheckSide: Side?,
+        reduceMotion: Bool,
         moveAudioID: Int,
         moveIsCheck: Bool,
         openingAnimationID: Int,
@@ -129,23 +177,31 @@ final class Chess2DBoardScene: SKScene {
         canInteract: Bool,
         activeTurn: Side
     ) {
+        self.canInteract = canInteract
+        self.activeTurn = activeTurn
+        if !canInteract {
+            cancelDrag(animated: false)
+        }
+
         let themeChanged = self.theme != theme
         let flipChanged = self.isFlipped != isFlipped
+        let motionChanged = self.reduceMotion != reduceMotion
         let stateChanged = self.currentState != state
+        let selectionChanged = self.selectedSquare != selected
         let audioChanged = moveAudioID != lastMoveAudioID
         let undoChanged = undoMoveAudioID != lastUndoMoveAudioID
         let openingChanged = openingAnimationID != lastOpeningAnimationID
 
+        let prevState = self.currentState
         self.theme = theme
         self.currentState = state
         self.isFlipped = isFlipped
+        self.reduceMotion = reduceMotion
         self.selectedSquare = selected
         self.legalMoves = legalMoves
         self.lastMove = lastMove
         self.coachMove = coachMove
         self.inCheckSide = inCheckSide
-        self.canInteract = canInteract
-        self.activeTurn = activeTurn
 
         if themeChanged {
             textureCache.removeAll()
@@ -157,19 +213,69 @@ final class Chess2DBoardScene: SKScene {
 
         if openingChanged {
             lastOpeningAnimationID = openingAnimationID
-            syncPieces(animated: false, move: nil, audioID: 0)
-            animateOpeningCascade()
-        } else if undoChanged && !undoMoves.isEmpty {
-            lastUndoMoveAudioID = undoMoveAudioID
-            animateUndo(moves: undoMoves, audioID: undoMoveAudioID)
-        } else if stateChanged || flipChanged || themeChanged {
-            let shouldAnimate = hasRenderedOnce && !flipChanged && !themeChanged && lastMove != nil && audioChanged
             if audioChanged { lastMoveAudioID = moveAudioID }
-            syncPieces(animated: shouldAnimate, move: lastMove, audioID: moveAudioID)
-        } else if audioChanged {
-            lastMoveAudioID = moveAudioID
+            if undoChanged { lastUndoMoveAudioID = undoMoveAudioID }
+            cancelDrag(animated: false)
+            rebuildPieces()
+            animateOpeningCascade()
+        } else if themeChanged || flipChanged || motionChanged {
+            cancelDrag(animated: false)
+            awaitingMoveContact = false
+            undoChainActive = false
+            rebuildPieces()
+            if audioChanged {
+                lastMoveAudioID = moveAudioID
+                reportMoveContact(moveAudioID)
+            }
+            if undoChanged {
+                lastUndoMoveAudioID = undoMoveAudioID
+                reportUndoMoveContact(undoMoveAudioID)
+            }
+        } else if stateChanged {
+            cancelDrag(animated: false)
+            if undoChainActive {
+                undoChainActive = false
+                awaitingMoveContact = false
+                rebuildPieces()
+                if audioChanged {
+                    lastMoveAudioID = moveAudioID
+                    reportMoveContact(moveAudioID)
+                }
+                if undoChanged {
+                    lastUndoMoveAudioID = undoMoveAudioID
+                    reportUndoMoveContact(undoMoveAudioID)
+                }
+            } else if undoChanged && !undoMoves.isEmpty,
+                      let states = undoStates(from: state, moves: undoMoves),
+                      states.last == prevState {
+                lastUndoMoveAudioID = undoMoveAudioID
+                runUndoStep(undoMoves, states: states, index: 0, audioID: undoMoveAudioID)
+            } else if hasRenderedOnce && audioChanged,
+                      let move = lastMove,
+                      ChessEngine.apply(move, to: prevState) == state,
+                      let mover = pieceNodes[move.from] {
+                lastMoveAudioID = moveAudioID
+                animateMove(move, prevState: prevState, mover: mover, audioID: moveAudioID, isCheck: moveIsCheck)
+            } else {
+                awaitingMoveContact = false
+                rebuildPieces()
+                if audioChanged {
+                    lastMoveAudioID = moveAudioID
+                    reportMoveContact(moveAudioID)
+                }
+                if undoChanged {
+                    lastUndoMoveAudioID = undoMoveAudioID
+                    reportUndoMoveContact(undoMoveAudioID)
+                }
+            }
+        } else {
+            if audioChanged { lastMoveAudioID = moveAudioID }
+            if undoChanged { lastUndoMoveAudioID = undoMoveAudioID }
         }
 
+        if selectionChanged || stateChanged || themeChanged || flipChanged || motionChanged {
+            updateSelection()
+        }
         refreshHighlightsAndHints()
     }
 }

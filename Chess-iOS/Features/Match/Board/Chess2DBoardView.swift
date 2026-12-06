@@ -10,6 +10,7 @@ struct Chess2DBoardView: UIViewRepresentable {
     let lastMove: Move?
     let coachMove: Move?
     let inCheckSide: Side?
+    let reduceMotion: Bool
     let moveAudioID: Int
     let moveIsCheck: Bool
     let openingAnimationID: Int
@@ -52,6 +53,7 @@ struct Chess2DBoardView: UIViewRepresentable {
             lastMove: lastMove,
             coachMove: coachMove,
             inCheckSide: inCheckSide,
+            reduceMotion: reduceMotion,
             moveAudioID: moveAudioID,
             moveIsCheck: moveIsCheck,
             openingAnimationID: openingAnimationID,

@@ -26,6 +26,19 @@ extension Chess2DBoardScene {
             glow.strokeColor = .red
             glow.lineWidth = 2.5
             glow.position = pointForSquare(kingSq)
+            if !reduceMotion {
+                let pulseOut = SKAction.group([
+                    .scale(to: 1.06, duration: 0.45),
+                    .fadeAlpha(to: 1.0, duration: 0.45)
+                ])
+                pulseOut.timingMode = .easeInEaseOut
+                let pulseIn = SKAction.group([
+                    .scale(to: 0.95, duration: 0.45),
+                    .fadeAlpha(to: 0.72, duration: 0.45)
+                ])
+                pulseIn.timingMode = .easeInEaseOut
+                glow.run(.repeatForever(.sequence([pulseOut, pulseIn])), withKey: "check-pulse")
+            }
             highlightLayer.addChild(glow)
         }
 

@@ -88,6 +88,7 @@ extension MatchView {
             lastMove: vm.displayedLastMove,
             coachMove: vm.replayIndex == nil ? vm.coachHighlightMove : nil,
             inCheckSide: vm.replayIndex == nil ? vm.inCheckSide : nil,
+            reduceMotion: reduceMotion,
             moveAudioID: vm.moveAudioID,
             moveIsCheck: vm.moveIsCheck,
             openingAnimationID: vm.openingAnimationID,

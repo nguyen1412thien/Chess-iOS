@@ -17,9 +17,6 @@ extension MatchView {
                                     .padding(5)
                             }
                             .accessibilityHidden(true)
-
-                        Text("Cờ Vua")
-                            .font(.title.bold())
                     }
                     .frame(maxWidth: .infinity)
                     .background {

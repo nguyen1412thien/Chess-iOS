@@ -151,7 +151,7 @@ struct MatchView: View {
         case .settings:
             Text("Cài đặt")
         case .lobby:
-            Text("Phòng trực tuyến")
+            PvPLobbySheet { inGame = true }
         }
     }
 }

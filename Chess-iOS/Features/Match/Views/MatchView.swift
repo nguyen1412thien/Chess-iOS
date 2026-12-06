@@ -149,7 +149,7 @@ struct MatchView: View {
         case .saves:
             SavedGamesSheet()
         case .settings:
-            Text("Cài đặt")
+            SettingsSheet()
         case .lobby:
             PvPLobbySheet { inGame = true }
         }

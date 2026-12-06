@@ -143,7 +143,7 @@ struct MatchView: View {
         case .aiSetup:
             AISetupSheet { inGame = true }
         case .moves:
-            Text("Biên bản")
+            MoveHistorySheet()
         case .coach:
             Text("Trợ lý")
         case .saves:

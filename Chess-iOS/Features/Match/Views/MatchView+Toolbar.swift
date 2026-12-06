@@ -59,7 +59,7 @@ extension MatchView {
     }
 
     func undoAction() {
-        // Wired in Commit 11 (GameViewModel+Replay)
+        vm.undoLastMove()
     }
 
     func toolbarButton(

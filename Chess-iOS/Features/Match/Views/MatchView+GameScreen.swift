@@ -12,6 +12,7 @@ extension MatchView {
                             VStack(spacing: 12) {
                                 statusGlassPill
                                 aiStats
+                                replayControls
                             }
                         }
                         .frame(width: min(350, size.width * 0.45))
@@ -22,6 +23,7 @@ extension MatchView {
                             statusGlassPill
                             aiStats
                             boardArea.frame(height: min(size.width * 1.05, 560))
+                            replayControls
                         }
                     }
                 } else {
@@ -29,6 +31,7 @@ extension MatchView {
                         statusGlassPill
                         aiStats
                         boardArea
+                        replayControls
                     }
                 }
             }
@@ -64,6 +67,15 @@ extension MatchView {
                     .padding(8)
             }
         }
+    }
+
+    @ViewBuilder
+    var replayControls: some View {
+        let isVisible = vm.replayIndex != nil
+        ReplayControls()
+            .opacity(isVisible ? 1 : 0)
+            .allowsHitTesting(isVisible)
+            .accessibilityHidden(!isVisible)
     }
 
     var boardView: some View {

@@ -145,7 +145,7 @@ struct MatchView: View {
         case .moves:
             MoveHistorySheet()
         case .coach:
-            Text("Trợ lý")
+            CoachChatSheet()
         case .saves:
             SavedGamesSheet()
         case .settings:

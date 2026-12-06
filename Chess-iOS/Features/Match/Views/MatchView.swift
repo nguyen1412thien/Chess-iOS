@@ -141,7 +141,7 @@ struct MatchView: View {
     func sheetContent(for item: MatchSheet) -> some View {
         switch item {
         case .aiSetup:
-            Text("Thiết lập Đấu Máy")
+            AISetupSheet { inGame = true }
         case .moves:
             Text("Biên bản")
         case .coach:

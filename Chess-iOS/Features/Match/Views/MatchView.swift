@@ -147,7 +147,7 @@ struct MatchView: View {
         case .coach:
             Text("Trợ lý")
         case .saves:
-            Text("Ván đã lưu")
+            SavedGamesSheet()
         case .settings:
             Text("Cài đặt")
         case .lobby:

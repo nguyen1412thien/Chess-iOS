@@ -2,9 +2,12 @@ import SwiftUI
 
 @main
 struct ChessApp: App {
+    @State private var gameViewModel = GameViewModel()
+
     var body: some Scene {
         WindowGroup {
-            Text("Chess-iOS")
+            MatchView()
+                .environment(gameViewModel)
         }
     }
 }

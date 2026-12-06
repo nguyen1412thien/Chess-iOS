@@ -2,10 +2,17 @@ import SpriteKit
 import UIKit
 
 extension Chess2DBoardScene {
+    private var pieceSide: CGFloat { squareSize * 0.90 }
+
     func repositionAllPieces() {
-        let pieceSide = squareSize * 0.88
+        let side = pieceSide
         for (sq, node) in pieceNodes {
-            node.size = CGSize(width: pieceSide, height: pieceSide)
+            let sx = node.xScale
+            let sy = node.yScale
+            node.setScale(1.0)
+            node.size = CGSize(width: side, height: side)
+            node.xScale = sx
+            node.yScale = sy
             node.position = pointForSquare(sq)
         }
     }
@@ -14,12 +21,12 @@ extension Chess2DBoardScene {
         pieceLayer.removeAllChildren()
         pieceNodes.removeAll()
 
-        let pieceSide = squareSize * 0.88
+        let side = pieceSide
         for r in 0..<8 {
             for c in 0..<8 {
                 guard let piece = currentState.grid[r][c] else { continue }
                 let sq = Square(r: r, c: c)
-                let node = SKSpriteNode(texture: pieceTexture(for: piece), size: CGSize(width: pieceSide, height: pieceSide))
+                let node = SKSpriteNode(texture: pieceTexture(for: piece), size: CGSize(width: side, height: side))
                 node.position = pointForSquare(sq)
                 pieceLayer.addChild(node)
                 pieceNodes[sq] = node
@@ -44,6 +51,7 @@ extension Chess2DBoardScene {
 
     func animateOpeningCascade() {
         for (sq, node) in pieceNodes {
+            node.removeAllActions()
             node.alpha = 0
             node.setScale(0.7)
             let delay = Double(sq.r + sq.c) * 0.015

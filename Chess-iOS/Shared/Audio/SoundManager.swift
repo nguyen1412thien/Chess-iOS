@@ -95,7 +95,8 @@ final class SoundManager {
         if let voice = checkVoice.resourceName {
             names.append(voice)
         }
-        playback.enqueue { $0.prepare(names) }
+        let clipsToPrepare = names
+        playback.enqueue { $0.prepare(clipsToPrepare) }
     }
 
     private func play(

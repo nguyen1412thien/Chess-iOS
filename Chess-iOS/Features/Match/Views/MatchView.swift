@@ -44,7 +44,7 @@ struct MatchView: View {
     @State var showsRematchChoices = false
     @State var showPvPComingSoon = false
 
-    let accent = WoodTheme.accentColor
+    var accent: Color { vm.theme.accentColor }
     let toolbarHeight: CGFloat = 62
 
     var body: some View {
@@ -65,7 +65,7 @@ struct MatchView: View {
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background {
-            ThemeBackdropView()
+            ThemeBackdropView(theme: vm.theme)
         }
         .tint(accent)
         .onChange(of: vm.gameOver) { showsRematchChoices = false }

@@ -15,15 +15,15 @@ extension Chess2DBoardScene {
             height: totalSide
         )
         let frameNode = SKShapeNode(rect: frameRect, cornerRadius: max(8, frameMargin * 0.55))
-        frameNode.fillColor = WoodTheme.frameUI
-        frameNode.strokeColor = WoodTheme.accentUI.withAlphaComponent(0.45)
+        frameNode.fillColor = theme.frameUI
+        frameNode.strokeColor = theme.frameBorderUI
         frameNode.lineWidth = 1.5
         boardLayer.addChild(frameNode)
 
         // Inner dark border around squares
         let innerBorder = SKShapeNode(rect: CGRect(x: boardOrigin.x - 1.5, y: boardOrigin.y - 1.5, width: boardSide + 3, height: boardSide + 3))
         innerBorder.fillColor = .clear
-        innerBorder.strokeColor = WoodTheme.frameInnerUI
+        innerBorder.strokeColor = theme.frameInnerUI
         innerBorder.lineWidth = 2
         boardLayer.addChild(innerBorder)
 
@@ -33,7 +33,7 @@ extension Chess2DBoardScene {
                 let sq = Square(r: r, c: c)
                 let center = pointForSquare(sq)
                 let tile = SKSpriteNode(
-                    color: sq.isLightSquare ? WoodTheme.lightSquareUI : WoodTheme.darkSquareUI,
+                    color: sq.isLightSquare ? theme.lightSquareUI : theme.darkSquareUI,
                     size: CGSize(width: squareSize + 0.5, height: squareSize + 0.5)
                 )
                 tile.position = center
@@ -64,7 +64,7 @@ extension Chess2DBoardScene {
         let label = SKLabelNode(text: text)
         label.fontName = "HelveticaNeue-Medium"
         label.fontSize = fontSize
-        label.fontColor = WoodTheme.coordTextUI
+        label.fontColor = theme.coordTextUI
         label.verticalAlignmentMode = .center
         label.horizontalAlignmentMode = .center
         return label

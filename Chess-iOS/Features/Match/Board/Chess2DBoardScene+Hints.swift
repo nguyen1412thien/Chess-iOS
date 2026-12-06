@@ -7,22 +7,22 @@ extension Chess2DBoardScene {
         hintLayer.removeAllChildren()
 
         if let lastMove {
-            addSquareHighlight(at: lastMove.from, color: WoodTheme.lastMoveHighlightUI)
-            addSquareHighlight(at: lastMove.to, color: WoodTheme.lastMoveHighlightUI)
+            addSquareHighlight(at: lastMove.from, color: theme.lastMoveHighlightUI)
+            addSquareHighlight(at: lastMove.to, color: theme.lastMoveHighlightUI)
         }
 
         if let coachMove {
-            addSquareHighlight(at: coachMove.from, color: WoodTheme.coachHighlightUI)
-            addSquareHighlight(at: coachMove.to, color: WoodTheme.coachHighlightUI)
+            addSquareHighlight(at: coachMove.from, color: theme.coachHighlightUI)
+            addSquareHighlight(at: coachMove.to, color: theme.coachHighlightUI)
         }
 
         if let selectedSquare {
-            addSquareHighlight(at: selectedSquare, color: WoodTheme.selectedHighlightUI)
+            addSquareHighlight(at: selectedSquare, color: theme.selectedHighlightUI)
         }
 
         if let checkSide = inCheckSide, let kingSq = ChessEngine.kingSquare(for: checkSide, in: currentState) {
             let glow = SKShapeNode(circleOfRadius: squareSize * 0.46)
-            glow.fillColor = WoodTheme.checkHighlightUI
+            glow.fillColor = theme.checkHighlightUI
             glow.strokeColor = .red
             glow.lineWidth = 2.5
             glow.position = pointForSquare(kingSq)
@@ -40,13 +40,13 @@ extension Chess2DBoardScene {
             if isCapture {
                 let ring = SKShapeNode(circleOfRadius: squareSize * 0.42)
                 ring.fillColor = .clear
-                ring.strokeColor = UIColor.black.withAlphaComponent(0.28)
+                ring.strokeColor = theme.hintRingUI
                 ring.lineWidth = max(3, squareSize * 0.09)
                 ring.position = center
                 hintLayer.addChild(ring)
             } else {
                 let dot = SKShapeNode(circleOfRadius: squareSize * 0.16)
-                dot.fillColor = UIColor.black.withAlphaComponent(0.26)
+                dot.fillColor = theme.hintDotUI
                 dot.strokeColor = .clear
                 dot.position = center
                 hintLayer.addChild(dot)

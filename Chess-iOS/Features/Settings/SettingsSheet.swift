@@ -9,11 +9,10 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section("Bàn cờ & Hiển thị") {
-                    HStack {
-                        Text("Chủ đề")
-                        Spacer()
-                        Text(WoodTheme.title)
-                            .foregroundStyle(.secondary)
+                    Picker("Chủ đề", selection: $vm.theme) {
+                        ForEach(ChessTheme.allCases) { theme in
+                            Text(theme.title).tag(theme)
+                        }
                     }
                 }
 
@@ -69,6 +68,10 @@ private struct CreditsView: View {
         List {
             Section("Chess-iOS") {
                 Text("Ứng dụng Cờ Vua chuẩn luật FIDE với giao diện Liquid Glass (iOS 26), bàn cờ 2D SpriteKit, cùng engine AI thuần Swift.")
+            }
+
+            Section("Thiết kế & Tài nguyên") {
+                Text("Chủ đề Tối Giản (Simple) sử dụng bộ bàn cờ và quân cờ từ Chess Simple Assets (Figma Community).")
             }
 
             Section("Âm thanh") {

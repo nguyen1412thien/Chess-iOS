@@ -3,8 +3,19 @@ import UIKit
 
 extension Chess2DBoardScene {
     func pieceTexture(for piece: Piece) -> SKTexture {
-        let key = "\(piece.side.rawValue)_\(piece.kind.rawValue)"
+        let key = "\(theme.rawValue)_\(piece.side.rawValue)_\(piece.kind.rawValue)"
         if let cached = textureCache[key] { return cached }
+
+        if theme == .simpleModern {
+            let resourceName = theme.simplePieceResourceName(for: piece)
+            if let url = AssetLoader.url(forResource: resourceName, withExtension: "png"),
+               let image = UIImage(contentsOfFile: url.path) {
+                let texture = SKTexture(image: image)
+                texture.filteringMode = .linear
+                textureCache[key] = texture
+                return texture
+            }
+        }
 
         let size: CGFloat = 160
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))

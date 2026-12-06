@@ -2,6 +2,7 @@ import SwiftUI
 import SpriteKit
 
 struct Chess2DBoardView: UIViewRepresentable {
+    let theme: ChessTheme
     let state: ChessState
     let isFlipped: Bool
     let selected: Square?
@@ -43,6 +44,7 @@ struct Chess2DBoardView: UIViewRepresentable {
         scene.onDeselect = onDeselect
 
         scene.apply(
+            theme: theme,
             state: state,
             isFlipped: isFlipped,
             selected: selected,

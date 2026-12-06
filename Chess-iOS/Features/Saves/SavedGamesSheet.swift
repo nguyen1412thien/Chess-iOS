@@ -52,7 +52,7 @@ struct SavedGamesSheet: View {
                                     }
                                     Spacer()
                                     Image(systemName: "play.circle.fill")
-                                        .foregroundStyle(WoodTheme.accentColor)
+                                        .foregroundStyle(vm.theme.accentColor)
                                 }
                             }
                             .tint(.primary)

@@ -10,6 +10,7 @@ final class Chess2DBoardScene: SKScene {
     var onDeselect: (() -> Void)?
 
     // State
+    var theme: ChessTheme = .classicWood
     var currentState: ChessState = .initial
     var isFlipped = false
     var selectedSquare: Square?
@@ -112,6 +113,7 @@ final class Chess2DBoardScene: SKScene {
     }
 
     func apply(
+        theme: ChessTheme,
         state: ChessState,
         isFlipped: Bool,
         selected: Square?,
@@ -127,12 +129,14 @@ final class Chess2DBoardScene: SKScene {
         canInteract: Bool,
         activeTurn: Side
     ) {
+        let themeChanged = self.theme != theme
         let flipChanged = self.isFlipped != isFlipped
         let stateChanged = self.currentState != state
         let audioChanged = moveAudioID != lastMoveAudioID
         let undoChanged = undoMoveAudioID != lastUndoMoveAudioID
         let openingChanged = openingAnimationID != lastOpeningAnimationID
 
+        self.theme = theme
         self.currentState = state
         self.isFlipped = isFlipped
         self.selectedSquare = selected
@@ -143,7 +147,11 @@ final class Chess2DBoardScene: SKScene {
         self.canInteract = canInteract
         self.activeTurn = activeTurn
 
-        if flipChanged {
+        if themeChanged {
+            textureCache.removeAll()
+        }
+
+        if flipChanged || themeChanged {
             rebuildBoardSurface()
         }
 
@@ -154,8 +162,8 @@ final class Chess2DBoardScene: SKScene {
         } else if undoChanged && !undoMoves.isEmpty {
             lastUndoMoveAudioID = undoMoveAudioID
             animateUndo(moves: undoMoves, audioID: undoMoveAudioID)
-        } else if stateChanged || flipChanged {
-            let shouldAnimate = hasRenderedOnce && !flipChanged && lastMove != nil && audioChanged
+        } else if stateChanged || flipChanged || themeChanged {
+            let shouldAnimate = hasRenderedOnce && !flipChanged && !themeChanged && lastMove != nil && audioChanged
             if audioChanged { lastMoveAudioID = moveAudioID }
             syncPieces(animated: shouldAnimate, move: lastMove, audioID: moveAudioID)
         } else if audioChanged {

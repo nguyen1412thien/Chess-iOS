@@ -10,7 +10,7 @@ extension MatchView {
                             .font(.system(size: 44, weight: .semibold, design: .serif))
                             .foregroundStyle(.white)
                             .frame(width: 72, height: 72)
-                            .background(WoodTheme.sealBrown, in: .rect(cornerRadius: 19))
+                            .background(vm.theme.sealBackground, in: .rect(cornerRadius: 19))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 15)
                                     .strokeBorder(.white.opacity(0.45), lineWidth: 1)

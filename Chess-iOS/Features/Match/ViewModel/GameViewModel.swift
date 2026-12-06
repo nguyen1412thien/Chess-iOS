@@ -63,6 +63,9 @@ final class GameViewModel {
     var pvpSyncTask: Task<Void, Never>?
 
     // Settings (persisted)
+    var theme: ChessTheme {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "chess_theme") }
+    }
     var isSoundEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isSoundEnabled, forKey: "chess_sound_enabled")
@@ -88,6 +91,13 @@ final class GameViewModel {
     init() {
         let defaults = UserDefaults.standard
         self.winStreak = defaults.integer(forKey: "chess_win_streak")
+
+        if let rawTheme = defaults.string(forKey: "chess_theme"),
+           let parsedTheme = ChessTheme(rawValue: rawTheme) {
+            self.theme = parsedTheme
+        } else {
+            self.theme = .classicWood
+        }
 
         let sound = defaults.object(forKey: "chess_sound_enabled") as? Bool ?? true
         self.isSoundEnabled = sound

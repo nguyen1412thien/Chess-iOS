@@ -5,7 +5,7 @@ extension MatchView {
         VStack(spacing: 12) {
             Image(systemName: vm.winner == nil ? "equal.circle.fill" : (vm.winner == vm.playerSide ? "crown.fill" : "flag.checkered"))
                 .font(.system(size: 36))
-                .foregroundStyle(vm.winner == nil ? .secondary : (vm.winner == vm.playerSide ? WoodTheme.accentColor : .orange))
+                .foregroundStyle(vm.winner == nil ? .secondary : (vm.winner == vm.playerSide ? accent : .orange))
 
             Text(vm.winner.map { "\($0.displayName) Thắng!" } ?? "Hòa Cờ")
                 .font(.title2.bold())

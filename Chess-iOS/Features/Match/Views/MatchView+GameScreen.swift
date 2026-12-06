@@ -80,6 +80,7 @@ extension MatchView {
 
     var boardView: some View {
         Chess2DBoardView(
+            theme: vm.theme,
             state: vm.displayedState,
             isFlipped: vm.isBoardFlipped,
             selected: vm.replayIndex == nil ? vm.selectedSquare : nil,

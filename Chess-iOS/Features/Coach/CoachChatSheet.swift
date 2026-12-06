@@ -142,7 +142,7 @@ struct CoachChatSheet: View {
                     .padding(.vertical, 8)
                     .background(
                         isUser
-                            ? AnyShapeStyle(WoodTheme.accentColor.opacity(0.35))
+                            ? AnyShapeStyle(vm.theme.accentColor.opacity(0.35))
                             : AnyShapeStyle(.ultraThinMaterial)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 14))

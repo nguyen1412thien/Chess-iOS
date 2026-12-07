@@ -15,3 +15,9 @@ build/
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# NNUE Training artifacts
+Training/*.bin
+Training/checkpoints/
+Training/.venv/
+Training/__pycache__/

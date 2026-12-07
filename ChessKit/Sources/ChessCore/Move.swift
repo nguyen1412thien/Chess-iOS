@@ -1,36 +1,36 @@
 import Foundation
 
-struct Square: Equatable, Hashable, Codable, Sendable {
-    let r: Int
-    let c: Int
+public struct Square: Equatable, Hashable, Codable, Sendable {
+    public let r: Int
+    public let c: Int
 
-    var isValid: Bool {
+    public var isValid: Bool {
         (0..<8).contains(r) && (0..<8).contains(c)
     }
 
-    var isLightSquare: Bool {
+    public var isLightSquare: Bool {
         (r + c).isMultiple(of: 2)
     }
 
-    var fileChar: Character {
+    public var fileChar: Character {
         Character(UnicodeScalar(97 + c)!)
     }
 
-    var rankChar: Character {
+    public var rankChar: Character {
         Character(UnicodeScalar(48 + (8 - r))!)
     }
 
-    var algebraic: String {
+    public var algebraic: String {
         guard isValid else { return "??" }
         return "\(fileChar)\(rankChar)"
     }
 
-    init(r: Int, c: Int) {
+    public init(r: Int, c: Int) {
         self.r = r
         self.c = c
     }
 
-    init?(algebraic: String) {
+    public init?(algebraic: String) {
         guard algebraic.count == 2 else { return nil }
         let chars = Array(algebraic.lowercased())
         guard let fileAscii = chars[0].asciiValue,
@@ -43,18 +43,18 @@ struct Square: Equatable, Hashable, Codable, Sendable {
     }
 }
 
-struct Move: Equatable, Hashable, Codable, Sendable {
-    let from: Square
-    let to: Square
-    let promotion: PieceKind?
+public struct Move: Equatable, Hashable, Codable, Sendable {
+    public let from: Square
+    public let to: Square
+    public let promotion: PieceKind?
 
-    init(from: Square, to: Square, promotion: PieceKind? = nil) {
+    public init(from: Square, to: Square, promotion: PieceKind? = nil) {
         self.from = from
         self.to = to
         self.promotion = promotion
     }
 
-    var uci: String {
+    public var uci: String {
         let base = "\(from.algebraic)\(to.algebraic)"
         if let promotion {
             return base + promotion.fenLetter.lowercased()
@@ -62,7 +62,7 @@ struct Move: Equatable, Hashable, Codable, Sendable {
         return base
     }
 
-    init?(uci: String) {
+    public init?(uci: String) {
         let trimmed = uci.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard trimmed.count == 4 || trimmed.count == 5 else { return nil }
         let chars = Array(trimmed)
@@ -80,18 +80,18 @@ struct Move: Equatable, Hashable, Codable, Sendable {
     }
 }
 
-struct MoveRecord: Equatable, Hashable, Codable, Identifiable, Sendable {
-    let id: UUID
-    let move: Move
-    let san: String
-    let piece: Piece
-    let captured: Piece?
-    let isCheck: Bool
-    let isCheckmate: Bool
-    let isCastle: Bool
-    let isEnPassant: Bool
+public struct MoveRecord: Equatable, Hashable, Codable, Identifiable, Sendable {
+    public let id: UUID
+    public let move: Move
+    public let san: String
+    public let piece: Piece
+    public let captured: Piece?
+    public let isCheck: Bool
+    public let isCheckmate: Bool
+    public let isCastle: Bool
+    public let isEnPassant: Bool
 
-    init(
+    public init(
         id: UUID = UUID(),
         move: Move,
         san: String,

@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		BB0000E100000000000000E1 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000F100000000000000F1 /* ChessCore */; };
+		BB0000E200000000000000E2 /* ChessEngine in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000F200000000000000F2 /* ChessEngine */; };
+		BB0000E300000000000000E3 /* ChessLevels in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000F300000000000000F3 /* ChessLevels */; };
+		BB0000E400000000000000E4 /* ChessCoachKit in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000F400000000000000F4 /* ChessCoachKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		BB0000900000000000000090 /* Chess-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Chess-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +30,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB0000E100000000000000E1 /* ChessCore in Frameworks */,
+				BB0000E200000000000000E2 /* ChessEngine in Frameworks */,
+				BB0000E300000000000000E3 /* ChessLevels in Frameworks */,
+				BB0000E400000000000000E4 /* ChessCoachKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -57,6 +68,10 @@
 			);
 			name = "Chess-iOS";
 			packageProductDependencies = (
+				BB0000F100000000000000F1 /* ChessCore */,
+				BB0000F200000000000000F2 /* ChessEngine */,
+				BB0000F300000000000000F3 /* ChessLevels */,
+				BB0000F400000000000000F4 /* ChessCoachKit */,
 			);
 			productName = "Chess-iOS";
 			productReference = BB0000900000000000000090 /* Chess-iOS.app */;
@@ -87,6 +102,9 @@
 			);
 			mainGroup = BB0000500000000000000050;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BB0000500000000000000050;
 			projectDirPath = "";
@@ -276,6 +294,36 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ChessKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BB0000F100000000000000F1 /* ChessCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */;
+			productName = ChessCore;
+		};
+		BB0000F200000000000000F2 /* ChessEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */;
+			productName = ChessEngine;
+		};
+		BB0000F300000000000000F3 /* ChessLevels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */;
+			productName = ChessLevels;
+		};
+		BB0000F400000000000000F4 /* ChessCoachKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BB0000E000000000000000E0 /* XCLocalSwiftPackageReference "ChessKit" */;
+			productName = ChessCoachKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		BB0000600000000000000060 /* Build configuration list for PBXNativeTarget "Chess-iOS" */ = {

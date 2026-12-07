@@ -1,7 +1,7 @@
 import Foundation
 
 extension ChessEngine {
-    static func makeRecord(for move: Move, in state: ChessState) -> MoveRecord {
+    public static func makeRecord(for move: Move, in state: ChessState) -> MoveRecord {
         let piece = state[move.from] ?? Piece(side: state.turn, kind: .pawn)
         let targetPiece = state[move.to]
         let isEnPassant = piece.kind == .pawn && move.to == state.enPassantTarget && targetPiece == nil
@@ -27,7 +27,7 @@ extension ChessEngine {
         )
     }
 
-    static func san(for move: Move, in state: ChessState) -> String {
+    public static func san(for move: Move, in state: ChessState) -> String {
         let next = applyUnchecked(move, to: state)
         let isCheck = isInCheck(side: next.turn, in: next)
         let isCheckmate = isCheck && legalMoves(in: next).isEmpty
@@ -45,7 +45,6 @@ extension ChessEngine {
 
         let suffix = isCheckmate ? "#" : (isCheck ? "+" : "")
 
-        // Castling
         if piece.kind == .king && abs(move.to.c - move.from.c) == 2 {
             return (move.to.c == 6 ? "O-O" : "O-O-O") + suffix
         }
@@ -98,7 +97,7 @@ extension ChessEngine {
         }
     }
 
-    static func move(fromSAN rawSAN: String, in state: ChessState) -> Move? {
+    public static func move(fromSAN rawSAN: String, in state: ChessState) -> Move? {
         let cleaned = rawSAN
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "+", with: "")
@@ -118,7 +117,7 @@ extension ChessEngine {
         return nil
     }
 
-    static func pgn(
+    public static func pgn(
         moves: [MoveRecord],
         outcome: GameOutcome = .ongoing,
         white: String = "Trắng",

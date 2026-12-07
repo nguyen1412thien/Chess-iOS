@@ -1,16 +1,16 @@
 import Foundation
 
-struct CastlingRights: OptionSet, Codable, Hashable, Sendable {
-    let rawValue: Int
+public struct CastlingRights: OptionSet, Codable, Hashable, Sendable {
+    public let rawValue: Int
 
-    static let whiteKingSide = CastlingRights(rawValue: 1 << 0)
-    static let whiteQueenSide = CastlingRights(rawValue: 1 << 1)
-    static let blackKingSide = CastlingRights(rawValue: 1 << 2)
-    static let blackQueenSide = CastlingRights(rawValue: 1 << 3)
+    public static let whiteKingSide = CastlingRights(rawValue: 1 << 0)
+    public static let whiteQueenSide = CastlingRights(rawValue: 1 << 1)
+    public static let blackKingSide = CastlingRights(rawValue: 1 << 2)
+    public static let blackQueenSide = CastlingRights(rawValue: 1 << 3)
 
-    static let all: CastlingRights = [.whiteKingSide, .whiteQueenSide, .blackKingSide, .blackQueenSide]
+    public static let all: CastlingRights = [.whiteKingSide, .whiteQueenSide, .blackKingSide, .blackQueenSide]
 
-    var fenString: String {
+    public var fenString: String {
         var result = ""
         if contains(.whiteKingSide) { result.append("K") }
         if contains(.whiteQueenSide) { result.append("Q") }
@@ -19,11 +19,11 @@ struct CastlingRights: OptionSet, Codable, Hashable, Sendable {
         return result.isEmpty ? "-" : result
     }
 
-    init(rawValue: Int) {
+    public init(rawValue: Int) {
         self.rawValue = rawValue
     }
 
-    init?(fenString: String) {
+    public init?(fenString: String) {
         if fenString == "-" {
             self.rawValue = 0
             return
@@ -42,7 +42,7 @@ struct CastlingRights: OptionSet, Codable, Hashable, Sendable {
     }
 }
 
-enum GameOutcome: Equatable, Codable, Sendable {
+public enum GameOutcome: Equatable, Codable, Sendable {
     case ongoing
     case checkmate(winner: Side)
     case stalemate
@@ -52,11 +52,11 @@ enum GameOutcome: Equatable, Codable, Sendable {
     case resignation(winner: Side)
     case timeout(winner: Side)
 
-    var isGameOver: Bool {
+    public var isGameOver: Bool {
         self != .ongoing
     }
 
-    var winner: Side? {
+    public var winner: Side? {
         switch self {
         case .checkmate(let w), .resignation(let w), .timeout(let w):
             return w
@@ -65,7 +65,7 @@ enum GameOutcome: Equatable, Codable, Sendable {
         }
     }
 
-    var reasonText: String {
+    public var reasonText: String {
         switch self {
         case .ongoing: ""
         case .checkmate: "Chiếu hết"
@@ -79,15 +79,15 @@ enum GameOutcome: Equatable, Codable, Sendable {
     }
 }
 
-struct ChessState: Equatable, Codable, Sendable {
-    var grid: [[Piece?]]
-    var turn: Side
-    var castling: CastlingRights
-    var enPassantTarget: Square?
-    var halfmoveClock: Int
-    var fullmoveNumber: Int
+public struct ChessState: Equatable, Codable, Sendable {
+    public var grid: [[Piece?]]
+    public var turn: Side
+    public var castling: CastlingRights
+    public var enPassantTarget: Square?
+    public var halfmoveClock: Int
+    public var fullmoveNumber: Int
 
-    init(
+    public init(
         grid: [[Piece?]] = Array(repeating: Array(repeating: nil, count: 8), count: 8),
         turn: Side = .white,
         castling: CastlingRights = .all,
@@ -103,7 +103,7 @@ struct ChessState: Equatable, Codable, Sendable {
         self.fullmoveNumber = fullmoveNumber
     }
 
-    subscript(r: Int, c: Int) -> Piece? {
+    public subscript(r: Int, c: Int) -> Piece? {
         get {
             guard (0..<8).contains(r), (0..<8).contains(c) else { return nil }
             return grid[r][c]
@@ -114,12 +114,12 @@ struct ChessState: Equatable, Codable, Sendable {
         }
     }
 
-    subscript(sq: Square) -> Piece? {
+    public subscript(sq: Square) -> Piece? {
         get { self[sq.r, sq.c] }
         set { self[sq.r, sq.c] = newValue }
     }
 
-    static let initial: ChessState = {
+    public static let initial: ChessState = {
         var grid = Array(repeating: [Piece?](repeating: nil, count: 8), count: 8)
         let backRank: [PieceKind] = [.rook, .knight, .bishop, .queen, .king, .bishop, .knight, .rook]
         for c in 0..<8 {
@@ -139,8 +139,8 @@ struct ChessState: Equatable, Codable, Sendable {
     }()
 }
 
-enum ChessEngine {
-    static func kingSquare(for side: Side, in state: ChessState) -> Square? {
+public enum ChessEngine {
+    public static func kingSquare(for side: Side, in state: ChessState) -> Square? {
         for r in 0..<8 {
             for c in 0..<8 {
                 if let piece = state.grid[r][c], piece.side == side, piece.kind == .king {
@@ -151,13 +151,12 @@ enum ChessEngine {
         return nil
     }
 
-    static func isInCheck(side: Side, in state: ChessState) -> Bool {
+    public static func isInCheck(side: Side, in state: ChessState) -> Bool {
         guard let kingSq = kingSquare(for: side, in: state) else { return false }
         return isSquareAttacked(kingSq, by: side.opposite, in: state)
     }
 
-    static func isSquareAttacked(_ target: Square, by attacker: Side, in state: ChessState) -> Bool {
-        // Pawn attacks: attacker pawn moves `attacker.forwardDelta`, so it attacks from `target.r - attacker.forwardDelta`
+    public static func isSquareAttacked(_ target: Square, by attacker: Side, in state: ChessState) -> Bool {
         let pawnSourceR = target.r - attacker.forwardDelta
         if (0..<8).contains(pawnSourceR) {
             for dc in [-1, 1] {
@@ -170,7 +169,6 @@ enum ChessEngine {
             }
         }
 
-        // Knight attacks
         let knightDeltas = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)]
         for (dr, dc) in knightDeltas {
             let nr = target.r + dr
@@ -182,7 +180,6 @@ enum ChessEngine {
             }
         }
 
-        // King attacks
         for dr in -1...1 {
             for dc in -1...1 where dr != 0 || dc != 0 {
                 let nr = target.r + dr
@@ -195,7 +192,6 @@ enum ChessEngine {
             }
         }
 
-        // Orthogonal rays (Rook / Queen)
         let orthoDirs = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for (dr, dc) in orthoDirs {
             var nr = target.r + dr
@@ -212,7 +208,6 @@ enum ChessEngine {
             }
         }
 
-        // Diagonal rays (Bishop / Queen)
         let diagDirs = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
         for (dr, dc) in diagDirs {
             var nr = target.r + dr

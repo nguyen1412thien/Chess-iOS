@@ -11,11 +11,40 @@ enum ChessCoach {
         state: ChessState,
         history: [MoveRecord],
         openingName: String,
+        playerSide: Side? = nil,
+        recentMessages: [ChatMessage] = [],
         apiKey: String
     ) async -> CoachReply {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bestMove = await ChessAI.bestMove(in: state, history: history, level: .expert)
+        let isPlayersTurn = (playerSide == nil) || (state.turn == playerSide)
+
+        let analysis = await ChessAI.analyzePosition(
+            in: state,
+            history: history,
+            maxDepth: 16,
+            timeBudget: 2.5
+        )
+        let facts = CoachTactics.analyzeFacts(in: state)
+        let verdict = await evaluateLastMove(history: history)
+
+        let bestMove = analysis.bestMove
         let bestSAN = bestMove.map { ChessEngine.san(for: $0, in: state) }
+        let pvSAN = CoachTactics.formatPV(analysis.pvMoves, from: state, maxMoves: 8)
+        let evalText = OfflineCoachNarrator.formatEvaluation(
+            score: analysis.searchInfo?.lines.first?.score ?? .cp(analysis.scoreCp),
+            turn: state.turn
+        )
+        let replySuggestedMove: Move? = isPlayersTurn ? bestMove : nil
+
+        let backupText: String?
+        if analysis.topCandidates.count >= 2 {
+            let backup = analysis.topCandidates[1]
+            let backupSAN = ChessEngine.san(for: backup.move, in: state)
+            let backupWhiteCp = state.turn == .white ? backup.scoreCp : -backup.scoreCp
+            backupText = "\(backupSAN) (\(String(format: "%+.2f", Double(backupWhiteCp) / 100.0)))"
+        } else {
+            backupText = nil
+        }
 
         if !trimmedKey.isEmpty {
             if let geminiText = await askGemini(
@@ -23,62 +52,49 @@ enum ChessCoach {
                 fen: ChessEngine.toFEN(state),
                 sanHistory: history.map(\.san),
                 openingName: openingName,
+                evalText: evalText,
+                depth: analysis.depth,
                 bestSAN: bestSAN,
+                pvSAN: pvSAN,
+                backupText: backupText,
+                facts: facts,
+                verdict: verdict,
+                recentMessages: recentMessages,
+                playerSide: playerSide,
+                turn: state.turn,
+                isPlayersTurn: isPlayersTurn,
                 apiKey: trimmedKey
             ) {
-                return CoachReply(text: geminiText, suggestedMove: bestMove)
+                return CoachReply(text: geminiText, suggestedMove: replySuggestedMove)
             }
         }
 
-        return offlineAnalysis(
+        let offlineText = OfflineCoachNarrator.narrate(
             question: question,
             state: state,
-            history: history,
             openingName: openingName,
-            bestMove: bestMove,
-            bestSAN: bestSAN
+            playerSide: playerSide,
+            isPlayersTurn: isPlayersTurn,
+            analysis: analysis.searchInfo,
+            facts: facts,
+            verdict: verdict
         )
+        return CoachReply(text: offlineText, suggestedMove: replySuggestedMove)
     }
 
-    private static func offlineAnalysis(
-        question: String,
-        state: ChessState,
-        history: [MoveRecord],
-        openingName: String,
-        bestMove: Move?,
-        bestSAN: String?
-    ) -> CoachReply {
-        let rawCentipawns = ChessAI.evaluate(state: state)
-        let whitePerspectiveCp = state.turn == .white ? rawCentipawns : -rawCentipawns
-        let pawnScore = Double(whitePerspectiveCp) / 100.0
-        let evalString = String(format: "%+.1f", pawnScore)
-
-        let advantageText: String
-        if abs(pawnScore) < 0.4 {
-            advantageText = "Thế cờ cân bằng (\(evalString) tốt)."
-        } else if pawnScore > 0 {
-            advantageText = "Trắng đang ưu thế (\(evalString) tốt)."
-        } else {
-            advantageText = "Đen đang ưu thế (\(evalString) tốt)."
+    private static func evaluateLastMove(history: [MoveRecord]) async -> MoveVerdict? {
+        guard let last = history.last else { return nil }
+        var prevState = ChessState.initial
+        for rec in history.dropLast() {
+            guard let next = ChessEngine.apply(rec.move, to: prevState) else { return nil }
+            prevState = next
         }
-
-        var lines: [String] = []
-        lines.append("• Khai cuộc: \(openingName)")
-        lines.append("• Đánh giá: \(advantageText)")
-
-        if let bestSAN {
-            lines.append("• Nước gợi ý tốt nhất cho \(state.turn.displayName): **\(bestSAN)**")
-        }
-
-        if ChessEngine.isInCheck(side: state.turn, in: state) {
-            lines.append("• Lưu ý: Vua \(state.turn.displayName) đang bị chiếu — cần ưu tiên xử lý chiếu ngay.")
-        } else if history.count < 16 {
-            lines.append("• Gợi ý chiến lược: Kiểm soát trung tâm (e4, d4, e5, d5), phát triển Mã/Tượng sớm và nhập thành bảo vệ Vua.")
-        } else {
-            lines.append("• Gợi ý chiến thuật: Tìm cơ hội Đòn xiên (skewer), Ghim quân (pin), Chĩa đôi (fork) hoặc đẩy Tốt thông.")
-        }
-
-        return CoachReply(text: lines.joined(separator: "\n"), suggestedMove: bestMove)
+        return await ChessAI.evaluateMoveWithAnalysis(
+            prevState: prevState,
+            actualMove: last.move,
+            prevHistory: Array(history.dropLast()),
+            timeBudget: 0.65
+        )
     }
 
     private static func askGemini(
@@ -86,20 +102,59 @@ enum ChessCoach {
         fen: String,
         sanHistory: [String],
         openingName: String,
+        evalText: String,
+        depth: Int,
         bestSAN: String?,
+        pvSAN: String,
+        backupText: String?,
+        facts: CoachFacts,
+        verdict: MoveVerdict?,
+        recentMessages: [ChatMessage],
+        playerSide: Side?,
+        turn: Side,
+        isPlayersTurn: Bool,
         apiKey: String
     ) async -> String? {
         guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\(apiKey)") else {
             return nil
         }
 
+        let turnLabel = turn.displayName
+        let playerLabel = playerSide?.displayName ?? turnLabel
+        let turnInstruction = isPlayersTurn
+            ? """
+            Nước tốt nhất cho người chơi: \(bestSAN ?? "không có")
+            Biến chính (PV 8 nước): \(pvSAN)
+            Phương án 2: \(backupText ?? "không có")
+            """
+            : "Đang là lượt đối thủ, TUYỆT ĐỐI KHÔNG gợi ý nước đi cho đối thủ; chỉ đánh giá thế cờ cho phe người chơi, nhận xét nước vừa đi và cảnh báo mối đe doạ cần phòng thủ."
+
+        let verdictText = verdict.map { OfflineCoachNarrator.formatVerdict($0) } ?? "Chưa có"
+        let tacticsLines = [
+            facts.inCheck ? "Đang bị chiếu" : nil,
+            facts.hangingFriendlyPieces.isEmpty ? nil : "Quân nhà treo: \(facts.hangingFriendlyPieces.joined(separator: ", "))",
+            facts.hangingEnemyPieces.isEmpty ? nil : "Quân địch treo: \(facts.hangingEnemyPieces.joined(separator: ", "))",
+            facts.passedPawnsFriendly.isEmpty ? nil : "Tốt thông nhà: \(facts.passedPawnsFriendly.joined(separator: ", "))",
+            facts.uncastledInOpenCenter ? "Vua chưa nhập thành khi trung lộ mở" : nil
+        ].compactMap { $0 }.joined(separator: "; ")
+
+        let historyChat = recentMessages.suffix(4).map { msg in
+            let role = msg.isUser ? "Người chơi" : "Trợ lý"
+            return "\(role): \(msg.text)"
+        }.joined(separator: "\n")
+
         let prompt = """
-        Bạn là Đại kiện tướng Cờ Vua, trả lời ngắn gọn bằng tiếng Việt (tối đa 5 câu).
+        Bạn là Đại kiện tướng Cờ Vua, trả lời súc tích, thực tế bằng tiếng Việt (tối đa 5 câu).
+        Phe của người chơi: \(playerLabel)
+        Lượt hiện tại: \(turnLabel)
         FEN hiện tại: \(fen)
         Khai cuộc: \(openingName)
         Lịch sử nước đi (SAN): \(sanHistory.joined(separator: " "))
-        Nước gợi ý từ engine: \(bestSAN ?? "không có")
-        Câu hỏi của người chơi: \(question)
+        Đánh giá engine (depth \(depth)): \(evalText)
+        Đánh giá nước vừa đi: \(verdictText)
+        Chiến thuật Bitboard: \(tacticsLines.isEmpty ? "Bình thường" : tacticsLines)
+        \(turnInstruction)
+        \(historyChat.isEmpty ? "" : "Ngữ cảnh hội thoại gần đây:\n\(historyChat)\n")Câu hỏi của người chơi: \(question)
         """
 
         let body: [String: Any] = [
@@ -111,7 +166,7 @@ enum ChessCoach {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
-        request.timeoutInterval = 15
+        request.timeoutInterval = 10
 
         guard let (respData, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse,

@@ -31,8 +31,10 @@ extension MatchView {
                         statusGlassPill
                         aiStats
                         boardArea
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                         replayControls
                     }
+                    .animation(.easeInOut(duration: 0.2), value: vm.replayIndex != nil)
                 }
             }
             .padding(.horizontal, 12)
@@ -71,11 +73,10 @@ extension MatchView {
 
     @ViewBuilder
     var replayControls: some View {
-        let isVisible = vm.replayIndex != nil
-        ReplayControls()
-            .opacity(isVisible ? 1 : 0)
-            .allowsHitTesting(isVisible)
-            .accessibilityHidden(!isVisible)
+        if vm.replayIndex != nil {
+            ReplayControls()
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+        }
     }
 
     var boardView: some View {

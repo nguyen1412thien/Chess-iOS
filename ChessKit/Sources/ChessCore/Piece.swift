@@ -1,6 +1,6 @@
 import Foundation
 
-enum PieceKind: String, Codable, CaseIterable, Sendable {
+public enum PieceKind: String, Codable, CaseIterable, Sendable {
     case king
     case queen
     case rook
@@ -8,9 +8,9 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
     case knight
     case pawn
 
-    static let promotionOptions: [PieceKind] = [.queen, .rook, .bishop, .knight]
+    public static let promotionOptions: [PieceKind] = [.queen, .rook, .bishop, .knight]
 
-    var sanLetter: String {
+    public var sanLetter: String {
         switch self {
         case .king: "K"
         case .queen: "Q"
@@ -21,7 +21,7 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var vietnameseName: String {
+    public var vietnameseName: String {
         switch self {
         case .king: "Vua"
         case .queen: "Hậu"
@@ -32,7 +32,7 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var fenLetter: Character {
+    public var fenLetter: Character {
         switch self {
         case .king: "K"
         case .queen: "Q"
@@ -43,7 +43,7 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var materialValue: Int {
+    public var materialValue: Int {
         switch self {
         case .king: 0
         case .queen: 900
@@ -54,7 +54,7 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    init?(fenLetter: Character) {
+    public init?(fenLetter: Character) {
         switch fenLetter.uppercased() {
         case "K": self = .king
         case "Q": self = .queen
@@ -67,16 +67,16 @@ enum PieceKind: String, Codable, CaseIterable, Sendable {
     }
 }
 
-struct Piece: Equatable, Hashable, Codable, Sendable {
-    let side: Side
-    let kind: PieceKind
+public struct Piece: Equatable, Hashable, Codable, Sendable {
+    public let side: Side
+    public let kind: PieceKind
 
-    var fenChar: Character {
+    public var fenChar: Character {
         let letter = kind.fenLetter
         return side == .white ? letter : Character(letter.lowercased())
     }
 
-    var symbol: String {
+    public var symbol: String {
         switch (side, kind) {
         case (.white, .king): "♔"
         case (.white, .queen): "♕"
@@ -93,12 +93,12 @@ struct Piece: Equatable, Hashable, Codable, Sendable {
         }
     }
 
-    init(side: Side, kind: PieceKind) {
+    public init(side: Side, kind: PieceKind) {
         self.side = side
         self.kind = kind
     }
 
-    init?(fenChar: Character) {
+    public init?(fenChar: Character) {
         guard let kind = PieceKind(fenLetter: fenChar) else { return nil }
         self.side = fenChar.isUppercase ? .white : .black
         self.kind = kind

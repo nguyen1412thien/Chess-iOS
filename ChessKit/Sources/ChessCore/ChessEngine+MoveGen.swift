@@ -1,7 +1,7 @@
 import Foundation
 
 extension ChessEngine {
-    static func legalMoves(in state: ChessState) -> [Move] {
+    public static func legalMoves(in state: ChessState) -> [Move] {
         var result: [Move] = []
         result.reserveCapacity(40)
         for r in 0..<8 {
@@ -14,7 +14,7 @@ extension ChessEngine {
         return result
     }
 
-    static func legalMoves(from square: Square, in state: ChessState) -> [Move] {
+    public static func legalMoves(from square: Square, in state: ChessState) -> [Move] {
         guard square.isValid,
               let piece = state[square],
               piece.side == state.turn
@@ -24,14 +24,14 @@ extension ChessEngine {
         return result
     }
 
-    static func apply(_ move: Move, to state: ChessState) -> ChessState? {
+    public static func apply(_ move: Move, to state: ChessState) -> ChessState? {
         guard let piece = state[move.from], piece.side == state.turn else { return nil }
         let legal = legalMoves(from: move.from, in: state)
         guard legal.contains(move) else { return nil }
         return applyUnchecked(move, to: state)
     }
 
-    static func applyUnchecked(_ move: Move, to state: ChessState) -> ChessState {
+    public static func applyUnchecked(_ move: Move, to state: ChessState) -> ChessState {
         var next = state
         guard let piece = state[move.from] else { return next }
 
@@ -46,12 +46,10 @@ extension ChessEngine {
             next[move.to] = piece
         }
 
-        // En passant captured pawn removal
         if isEnPassantCapture {
             next[move.from.r, move.to.c] = nil
         }
 
-        // Castling rook movement
         if piece.kind == .king && abs(move.to.c - move.from.c) == 2 {
             let rank = move.from.r
             if move.to.c == 6 {
@@ -63,14 +61,12 @@ extension ChessEngine {
             }
         }
 
-        // Update en passant target
         if piece.kind == .pawn && abs(move.to.r - move.from.r) == 2 {
             next.enPassantTarget = Square(r: (move.from.r + move.to.r) / 2, c: move.from.c)
         } else {
             next.enPassantTarget = nil
         }
 
-        // Update castling rights
         if piece.kind == .king {
             if piece.side == .white {
                 next.castling.remove([.whiteKingSide, .whiteQueenSide])
@@ -85,7 +81,6 @@ extension ChessEngine {
             removeCastlingRight(at: move.to, from: &next.castling)
         }
 
-        // Halfmove clock & fullmove number
         if piece.kind == .pawn || isCapture {
             next.halfmoveClock = 0
         } else {

@@ -1,19 +1,19 @@
 import Foundation
 
 extension ChessEngine {
-    static let initialFEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    public static let initialFEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
-    static func repetitionKey(for state: ChessState) -> String {
+    public static func repetitionKey(for state: ChessState) -> String {
         let placement = fenPlacement(for: state)
         let ep = state.enPassantTarget?.algebraic ?? "-"
         return "\(placement) \(state.turn.fenChar) \(state.castling.fenString) \(ep)"
     }
 
-    static func toFEN(_ state: ChessState) -> String {
+    public static func toFEN(_ state: ChessState) -> String {
         "\(repetitionKey(for: state)) \(state.halfmoveClock) \(state.fullmoveNumber)"
     }
 
-    static func fromFEN(_ fen: String) -> ChessState? {
+    public static func fromFEN(_ fen: String) -> ChessState? {
         let parts = fen.trimmingCharacters(in: .whitespacesAndNewlines)
             .split(separator: " ", omittingEmptySubsequences: true)
         guard parts.count >= 4 else { return nil }

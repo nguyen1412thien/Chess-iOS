@@ -1,114 +1,209 @@
 import Foundation
 
-enum AILevel: Int, CaseIterable, Codable, Identifiable, Sendable {
-    case novice = 1
-    case beginner = 2
-    case casual = 3
-    case club = 4
-    case player = 5
-    case expert = 6
-    case candidateMaster = 7
-    case fideMaster = 8
-    case internationalMaster = 9
-    case grandmaster = 10
+struct SearchCandidate: Sendable {
+    let move: Move
+    let scoreCp: Int
+}
 
-    var id: Int { rawValue }
+struct SearchAnalysis: Sendable {
+    let bestMove: Move?
+    let scoreCp: Int
+    let mateInMoves: Int?
+    let depth: Int
+    let nodes: Int
+    let pvMoves: [Move]
+    let topCandidates: [SearchCandidate]
+    let searchInfo: SearchInfo?
+}
 
-    var title: String {
-        switch self {
-        case .novice: "Tập sự (Elo ~600)"
-        case .beginner: "Nhập môn (Elo ~800)"
-        case .casual: "Phong trào (Elo ~1000)"
-        case .club: "Câu lạc bộ (Elo ~1200)"
-        case .player: "Kỳ thủ (Elo ~1400)"
-        case .expert: "Cao thủ (Elo ~1600)"
-        case .candidateMaster: "Ứng viên Kiện tướng (CM)"
-        case .fideMaster: "Kiện tướng FIDE (FM)"
-        case .internationalMaster: "Kiện tướng Quốc tế (IM)"
-        case .grandmaster: "Đại Kiện Tướng (GM)"
-        }
+private final class CoachAnalysisCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private let capacity = 24
+    private var entries: [(key: UInt64, value: SearchAnalysis)] = []
+
+    func get(_ key: UInt64) -> SearchAnalysis? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let idx = entries.firstIndex(where: { $0.key == key }) else { return nil }
+        let item = entries.remove(at: idx)
+        entries.append(item)
+        return item.value
     }
 
-    var shortTitle: String {
-        switch self {
-        case .novice: "Tập sự"
-        case .beginner: "Nhập môn"
-        case .casual: "Phong trào"
-        case .club: "Câu lạc bộ"
-        case .player: "Kỳ thủ"
-        case .expert: "Cao thủ"
-        case .candidateMaster: "CM"
-        case .fideMaster: "FM"
-        case .internationalMaster: "IM"
-        case .grandmaster: "GM"
+    func set(_ key: UInt64, value: SearchAnalysis) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let idx = entries.firstIndex(where: { $0.key == key }) {
+            entries.remove(at: idx)
+        } else if entries.count >= capacity {
+            entries.removeFirst()
         }
-    }
-
-    var maxDepth: Int {
-        switch self {
-        case .novice: 1
-        case .beginner: 2
-        case .casual: 2
-        case .club: 3
-        case .player: 3
-        case .expert: 4
-        case .candidateMaster: 4
-        case .fideMaster: 5
-        case .internationalMaster: 5
-        case .grandmaster: 6
-        }
-    }
-
-    var timeBudgetSeconds: TimeInterval {
-        switch self {
-        case .novice: 0.15
-        case .beginner: 0.25
-        case .casual: 0.35
-        case .club: 0.50
-        case .player: 0.70
-        case .expert: 1.00
-        case .candidateMaster: 1.40
-        case .fideMaster: 1.90
-        case .internationalMaster: 2.50
-        case .grandmaster: 3.20
-        }
-    }
-
-    /// Probability of picking a suboptimal move among top candidates (for lower levels).
-    var blunderNoiseCentipawns: Int {
-        switch self {
-        case .novice: 240
-        case .beginner: 150
-        case .casual: 90
-        case .club: 45
-        case .player: 20
-        case .expert: 8
-        case .candidateMaster, .fideMaster, .internationalMaster, .grandmaster: 0
-        }
+        entries.append((key, value))
     }
 }
 
 enum ChessAI {
+    private static let evaluator = DefaultEvaluator()
+    private static let opponentEngine = ChessSearchEngine(ttMegabytes: 16, evaluator: evaluator)
+    private static let coachEngine = ChessSearchEngine(ttMegabytes: 16, evaluator: evaluator)
+    private static let coachCache = CoachAnalysisCache()
+
     static func bestMove(
         in state: ChessState,
         history: [MoveRecord],
         level: AILevel
     ) async -> Move? {
         await Task.detached(priority: .userInitiated) {
-            if level.rawValue >= 4, let bookMove = ChessSearch.bookMove(history: history, state: state) {
-                return bookMove
+            LevelProfile.chooseMove(
+                engine: opponentEngine,
+                state: state,
+                history: history,
+                level: level
+            )
+        }.value
+    }
+
+    static func analyzePosition(
+        in state: ChessState,
+        history: [MoveRecord],
+        maxDepth: Int = 16,
+        timeBudget: TimeInterval = 2.5
+    ) async -> SearchAnalysis {
+        await Task.detached(priority: .userInitiated) {
+            let pos = Position(state: state)
+            let cacheKey = pos.zobrist ^ UInt64(maxDepth &* 0x9E3779B9)
+            if let cached = coachCache.get(cacheKey) {
+                return cached
             }
-            let search = ChessSearch(level: level)
-            return search.findBestMove(in: state)
+
+            let hashes = LevelProfile.historyHashes(from: history)
+            let limits = SearchLimits(
+                depth: maxDepth,
+                nodes: nil,
+                moveTimeMs: Int(timeBudget * 1000),
+                multiPV: 2,
+                threads: 2
+            )
+
+            guard let info = coachEngine.search(pos, historyHashes: hashes, limits: limits),
+                  let primary = info.lines.first else {
+                let empty = SearchAnalysis(
+                    bestMove: nil,
+                    scoreCp: 0,
+                    mateInMoves: nil,
+                    depth: 0,
+                    nodes: 0,
+                    pvMoves: [],
+                    topCandidates: [],
+                    searchInfo: nil
+                )
+                return empty
+            }
+
+            let candidates = info.lines.map { SearchCandidate(move: $0.move, scoreCp: $0.score.rawCP) }
+            let result = SearchAnalysis(
+                bestMove: primary.move,
+                scoreCp: primary.score.rawCP,
+                mateInMoves: primary.score.mateInMoves,
+                depth: info.depth,
+                nodes: Int(info.nodes),
+                pvMoves: primary.pv,
+                topCandidates: candidates,
+                searchInfo: info
+            )
+            coachCache.set(cacheKey, value: result)
+            return result
+        }.value
+    }
+
+    static func evaluateMoveWithAnalysis(
+        prevState: ChessState,
+        actualMove: Move,
+        prevHistory: [MoveRecord],
+        timeBudget: TimeInterval = 0.8
+    ) async -> MoveVerdict? {
+        await Task.detached(priority: .userInitiated) {
+            let prevPos = Position(state: prevState)
+            let hashes = LevelProfile.historyHashes(from: prevHistory)
+            let targetDepth = 12
+            let cacheKey = prevPos.zobrist ^ UInt64(targetDepth &* 0x9E3779B9)
+
+            let prevAnalysis: SearchAnalysis
+            if let cached = coachCache.get(cacheKey) {
+                prevAnalysis = cached
+            } else {
+                let limits = SearchLimits(
+                    depth: targetDepth,
+                    nodes: nil,
+                    moveTimeMs: Int(timeBudget * 1000),
+                    multiPV: 2,
+                    threads: 2
+                )
+                guard let info = coachEngine.search(prevPos, historyHashes: hashes, limits: limits),
+                      let primary = info.lines.first else {
+                    return nil
+                }
+                let candidates = info.lines.map { SearchCandidate(move: $0.move, scoreCp: $0.score.rawCP) }
+                let built = SearchAnalysis(
+                    bestMove: primary.move,
+                    scoreCp: primary.score.rawCP,
+                    mateInMoves: primary.score.mateInMoves,
+                    depth: info.depth,
+                    nodes: Int(info.nodes),
+                    pvMoves: primary.pv,
+                    topCandidates: candidates,
+                    searchInfo: info
+                )
+                coachCache.set(cacheKey, value: built)
+                prevAnalysis = built
+            }
+
+            let evalDepth = max(4, prevAnalysis.depth)
+            let playedSAN = ChessEngine.san(for: actualMove, in: prevState)
+            let bestMove = prevAnalysis.bestMove
+            let bestSAN = bestMove.map { ChessEngine.san(for: $0, in: prevState) }
+
+            let playedLine: PVLine?
+            if actualMove == bestMove, let first = prevAnalysis.searchInfo?.lines.first {
+                playedLine = first
+            } else {
+                playedLine = coachEngine.evaluateSingleMove(
+                    prevPos,
+                    move: actualMove,
+                    historyHashes: hashes,
+                    depth: evalDepth,
+                    timeMs: Int(timeBudget * 600)
+                )
+            }
+
+            let bestCP = prevAnalysis.scoreCp
+            let actualCP = playedLine?.score.rawCP ?? bestCP
+            let winProbBefore = cpToWinProbability(bestCP)
+            let winProbAfter = cpToWinProbability(actualCP)
+            let winDrop = max(0.0, winProbBefore - winProbAfter)
+            let dropCp = max(0, bestCP - actualCP)
+            let category = (actualMove == bestMove) ? MoveCategory.brilliant : MoveCategory.classify(winProbDrop: winDrop)
+
+            return MoveVerdict(
+                playedMove: actualMove,
+                playedSAN: playedSAN,
+                bestMove: bestMove,
+                bestSAN: bestSAN,
+                winProbBefore: winProbBefore,
+                winProbAfter: winProbAfter,
+                dropCp: dropCp,
+                category: category,
+                bestLine: prevAnalysis.pvMoves,
+                playedLine: playedLine?.pv ?? [actualMove]
+            )
         }.value
     }
 
     static func evaluate(state: ChessState) -> Int {
-        let board = FastBoard(state: state)
-        return ChessSearch.evaluate(board)
+        evaluator.evaluate(Position(state: state))
     }
 
     static func detectOpening(history: [MoveRecord]) -> String {
-        ChessSearch.detectOpening(history: history)
+        OpeningBook.detectOpening(history: history)
     }
 }

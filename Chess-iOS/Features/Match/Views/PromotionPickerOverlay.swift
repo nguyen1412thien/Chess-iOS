@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct PromotionPickerOverlay: View {
+    @Environment(GameViewModel.self) private var vm
+
     let side: Side
     let onSelect: (PieceKind) -> Void
     let onCancel: () -> Void
@@ -22,8 +24,21 @@ struct PromotionPickerOverlay: View {
                             onSelect(kind)
                         } label: {
                             VStack(spacing: 6) {
-                                Text(piece.symbol)
-                                    .font(.system(size: 36))
+                                if vm.theme.isAnimatedPixelTheme,
+                                   let spec = vm.theme.pixelSpec,
+                                   let uiImg = PixelSpriteAnimator.shared.previewImage(
+                                       assetName: vm.theme.pieceResourceName(for: piece),
+                                       spec: spec
+                                   ) {
+                                    Image(uiImage: uiImg)
+                                        .interpolation(.none)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 44, height: 44)
+                                } else {
+                                    Text(piece.symbol)
+                                        .font(.system(size: 36))
+                                }
                                 Text(kind.vietnameseName)
                                     .font(.caption.weight(.semibold))
                             }

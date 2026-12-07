@@ -17,15 +17,20 @@ extension Chess2DBoardScene {
         }
 
         if let selectedSquare {
-            addSquareHighlight(at: selectedSquare, color: theme.selectedHighlightUI)
+            addSquareHighlight(at: selectedSquare, color: theme.selectedHighlightUI.withAlphaComponent(0.5), zPosition: 10)
         }
 
+        let s = squareSize
+
         if let checkSide = inCheckSide, let kingSq = ChessEngine.kingSquare(for: checkSide, in: currentState) {
-            let glow = SKShapeNode(circleOfRadius: squareSize * 0.46)
-            glow.fillColor = theme.checkHighlightUI
-            glow.strokeColor = .red
+            let checkColor = UIColor(red: 0xE5/255, green: 0x39/255, blue: 0x35/255, alpha: 0.35)
+            let glow = SKShapeNode(circleOfRadius: s * 0.46)
+            glow.fillColor = checkColor
+            glow.strokeColor = UIColor(red: 0xE5/255, green: 0x39/255, blue: 0x35/255, alpha: 0.75)
             glow.lineWidth = 2.5
             glow.position = pointForSquare(kingSq)
+            glow.zPosition = 13
+            glow.isUserInteractionEnabled = false
             if !reduceMotion {
                 let pulseOut = SKAction.group([
                     .scale(to: 1.06, duration: 0.45),
@@ -51,25 +56,42 @@ extension Chess2DBoardScene {
             let center = pointForSquare(move.to)
 
             if isCapture {
-                let ring = SKShapeNode(circleOfRadius: squareSize * 0.42)
+                let tint = SKSpriteNode(
+                    color: UIColor(red: 0xE5/255, green: 0x39/255, blue: 0x35/255, alpha: 0.18),
+                    size: CGSize(width: s, height: s)
+                )
+                tint.position = center
+                tint.zPosition = 11
+                tint.isUserInteractionEnabled = false
+                hintLayer.addChild(tint)
+
+                let lineWidth = 0.09 * s
+                let radius = (0.94 * s - lineWidth) * 0.5
+                let ring = SKShapeNode(circleOfRadius: radius)
                 ring.fillColor = .clear
-                ring.strokeColor = theme.hintRingUI
-                ring.lineWidth = max(3, squareSize * 0.09)
+                ring.strokeColor = UIColor(red: 0xE5/255, green: 0x39/255, blue: 0x35/255, alpha: 0.75)
+                ring.lineWidth = lineWidth
                 ring.position = center
+                ring.zPosition = 13
+                ring.isUserInteractionEnabled = false
                 hintLayer.addChild(ring)
             } else {
-                let dot = SKShapeNode(circleOfRadius: squareSize * 0.16)
-                dot.fillColor = theme.hintDotUI
+                let dot = SKShapeNode(circleOfRadius: 0.15 * s)
+                dot.fillColor = UIColor.black.withAlphaComponent(0.25)
                 dot.strokeColor = .clear
                 dot.position = center
+                dot.zPosition = 12
+                dot.isUserInteractionEnabled = false
                 hintLayer.addChild(dot)
             }
         }
     }
 
-    private func addSquareHighlight(at square: Square, color: UIColor) {
+    private func addSquareHighlight(at square: Square, color: UIColor, zPosition: CGFloat = 10) {
         let node = SKSpriteNode(color: color, size: CGSize(width: squareSize + 0.5, height: squareSize + 0.5))
         node.position = pointForSquare(square)
+        node.zPosition = zPosition
+        node.isUserInteractionEnabled = false
         highlightLayer.addChild(node)
     }
 }

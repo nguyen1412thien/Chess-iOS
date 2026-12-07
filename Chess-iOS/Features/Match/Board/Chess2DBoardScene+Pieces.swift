@@ -18,7 +18,13 @@ extension Chess2DBoardScene {
                 let node = makePieceNode(piece: piece)
                 node.position = pointForSquare(sq)
                 node.isSelected = (sq == selectedSquare)
-                node.zPosition = node.isSelected ? PieceZOrder.selected : PieceZOrder.resting
+                if theme.isAnimatedPixelTheme {
+                    let assetName = theme.pieceResourceName(for: piece)
+                    layoutPixelPieceNode(node, pieceKind: piece.kind, assetName: assetName, at: sq)
+                    if node.isSelected { node.zPosition = 60 }
+                } else {
+                    node.zPosition = node.isSelected ? PieceZOrder.selected : PieceZOrder.resting
+                }
                 setElevation(node.isSelected ? liftedElevation : 0, on: node)
                 pieceLayer.addChild(node)
                 pieceNodes[sq] = node
@@ -27,6 +33,32 @@ extension Chess2DBoardScene {
     }
 
     func makePieceNode(piece: Piece) -> PieceNode {
+        if theme.isAnimatedPixelTheme {
+            let spec = theme.pixelSpec ?? .minifolksSpec
+            let assetName = theme.pieceResourceName(for: piece)
+            let frames = PixelSpriteAnimator.shared.textures(assetName: assetName, state: .idle, spec: spec)
+            let firstTexture = frames.first ?? pieceTexture(for: piece)
+            let node = PieceNode(piece: piece, texture: firstTexture)
+            let facingSign: CGFloat = (piece.side == .black) ? -1.0 : 1.0
+            let layout = pixelSpriteLayout(for: piece.kind, assetName: assetName, facingSign: facingSign)
+            node.face.name = "pixelSprite"
+            node.face.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+            node.face.size = layout.size
+            node.face.xScale = facingSign
+            node.face.yScale = 1.0
+            node.face.position = layout.localPos
+            node.userData = node.userData ?? NSMutableDictionary()
+            node.userData?["pixelAssetName"] = assetName
+            node.userData?["pixelPieceKind"] = piece.kind.rawValue
+            node.userData?["pixelSideIsWhite"] = (piece.side == .white)
+            node.userData?["pixelIsRoyal"] = (piece.kind == .king || piece.kind == .queen)
+
+            playPixelState(.idle, on: node, repeatForever: true, randomDelay: TimeInterval.random(in: 0...0.45))
+
+            setElevation(0, on: node)
+            return node
+        }
+
         let node = PieceNode(piece: piece, texture: pieceTexture(for: piece))
         let side = pieceSide
         node.face.size = CGSize(width: side, height: side)
@@ -34,11 +66,148 @@ extension Chess2DBoardScene {
         return node
     }
 
+    private static let pixelAnimKey = "pixelAnim"
+
+    func pixelContentHeightRatio(for kind: PieceKind) -> CGFloat {
+        switch kind {
+        case .pawn:   return 0.62
+        case .rook:   return 0.70
+        case .bishop: return 0.70
+        case .queen:  return 0.84
+        case .king:   return 0.88
+        case .knight: return 1.12
+        }
+    }
+
+    func pixelSpriteLayout(for kind: PieceKind, assetName: String, facingSign: CGFloat) -> (size: CGSize, localPos: CGPoint) {
+        let spec = theme.pixelSpec ?? .minifolksSpec
+        let s = squareSize
+        let bbox = PixelSpriteAnimator.shared.normalizedContentBounds(assetName: assetName, spec: spec)
+        let aspect = spec.frameSize.width / max(1, spec.frameSize.height)
+        let targetContentH = pixelContentHeightRatio(for: kind) * s
+        let maxContentH = s * (kind == .knight ? 1.15 : 0.92)
+        let maxContentW = s * (kind == .knight ? 1.08 : 0.92)
+
+        var spriteH = targetContentH / max(0.05, bbox.height)
+        var spriteW = spriteH * aspect
+        if spriteH * bbox.height > maxContentH {
+            spriteH = maxContentH / bbox.height
+            spriteW = spriteH * aspect
+        }
+        if spriteW * bbox.width > maxContentW {
+            spriteW = maxContentW / bbox.width
+            spriteH = spriteW / aspect
+        }
+
+        let localX = -(bbox.midX - 0.5) * spriteW * facingSign
+        var localY = (-0.5 * s + 0.06 * s) - (bbox.minY - 0.5) * spriteH
+        let contentTop = localY + (bbox.maxY - 0.5) * spriteH
+        let maxTop = kind == .knight ? (0.64 * s) : (0.5 * s - 0.02 * s)
+        if contentTop > maxTop {
+            localY -= (contentTop - maxTop)
+        }
+        return (CGSize(width: spriteW, height: spriteH), CGPoint(x: localX, y: localY))
+    }
+
+    /// Chuẩn hóa size, tâm ngang nội dung, đáy chân (+0.06*s), clamp đỉnh (<= đỉnh ô - 0.02*s) và zPosition theo hàng
+    func layoutPixelPieceNode(_ pieceNode: SKNode, pieceKind: PieceKind, assetName: String, at square: Square) {
+        pieceNode.position = pointForSquare(square)
+        pieceNode.zRotation = 0
+        pieceNode.xScale = 1
+        pieceNode.yScale = 1
+
+        if let sprite = pixelSpriteNode(from: pieceNode) {
+            let facingSign: CGFloat = sprite.xScale < 0 ? -1 : 1
+            let layout = pixelSpriteLayout(for: pieceKind, assetName: assetName, facingSign: facingSign)
+            sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+            sprite.size = layout.size
+            sprite.texture?.filteringMode = .nearest
+            sprite.xScale = facingSign
+            sprite.yScale = 1
+            sprite.zRotation = 0
+            sprite.position = layout.localPos
+        }
+
+        if let ring = pieceNode.childNode(withName: "pixelPedestal") {
+            ring.position = CGPoint(x: 0, y: -0.42 * squareSize)
+            ring.zRotation = 0
+        }
+
+        pieceNode.zPosition = pixelPieceZPosition(for: square)
+    }
+
+    func pixelPieceZPosition(for square: Square) -> CGFloat {
+        let visualRowFromBottom = isFlipped ? square.r : (7 - square.r)
+        let normalizedFromTop = max(0, min(7, 7 - visualRowFromBottom))
+        return 20 + CGFloat(normalizedFromTop)
+    }
+
+    func normalizePixelPiecePlacement(_ pieceNode: SKNode, at square: Square) {
+        let kindRaw = pieceNode.userData?["pixelPieceKind"] as? String
+        let kind = kindRaw.flatMap(PieceKind.init(rawValue:)) ?? (pieceNode as? PieceNode)?.piece.kind ?? .pawn
+        let assetName = (pieceNode.userData?["pixelAssetName"] as? String)
+            ?? (pieceNode as? PieceNode).map { theme.pieceResourceName(for: $0.piece) }
+            ?? "minifolks_white_pawn"
+        layoutPixelPieceNode(pieceNode, pieceKind: kind, assetName: assetName, at: square)
+    }
+
+    func pixelSpriteNode(from pieceNode: SKNode) -> SKSpriteNode? {
+        if let child = pieceNode.childNode(withName: "pixelSprite") as? SKSpriteNode {
+            return child
+        }
+        return pieceNode as? SKSpriteNode
+    }
+
+    @discardableResult
+    func playPixelState(
+        _ state: PixelAnimState,
+        on pieceNode: SKNode,
+        repeatForever: Bool,
+        facingDX: CGFloat? = nil,
+        randomDelay: TimeInterval = 0
+    ) -> TimeInterval {
+        guard theme.isAnimatedPixelTheme,
+              let spec = theme.pixelSpec,
+              let sprite = pixelSpriteNode(from: pieceNode),
+              let assetName = pieceNode.userData?["pixelAssetName"] as? String else {
+            return 0
+        }
+
+        if let dx = facingDX, abs(dx) > 1 {
+            let baseScale = abs(sprite.xScale)
+            let newSign: CGFloat = dx < 0 ? -1 : 1
+            sprite.xScale = newSign * baseScale
+            let bbox = PixelSpriteAnimator.shared.normalizedContentBounds(assetName: assetName, spec: spec)
+            sprite.position.x = -(bbox.midX - 0.5) * sprite.size.width * newSign
+        }
+
+        sprite.removeAction(forKey: Self.pixelAnimKey)
+        if let act = PixelSpriteAnimator.shared.action(
+            assetName: assetName,
+            state: state,
+            spec: spec,
+            repeatForever: repeatForever
+        ) {
+            if randomDelay > 0 {
+                sprite.run(.sequence([.wait(forDuration: randomDelay), act]), withKey: Self.pixelAnimKey)
+            } else {
+                sprite.run(act, withKey: Self.pixelAnimKey)
+            }
+        }
+        return PixelSpriteAnimator.shared.duration(assetName: assetName, state: state, spec: spec)
+    }
+
     func pieceTexture(for piece: Piece) -> SKTexture {
         let key = "\(theme.rawValue)_\(piece.side.rawValue)_\(piece.kind.rawValue)"
         if let cached = textureCache[key] { return cached }
 
         let resourceName = theme.pieceResourceName(for: piece)
+        if theme.isAnimatedPixelTheme,
+           let spec = theme.pixelSpec,
+           let firstFrame = PixelSpriteAnimator.shared.textures(assetName: resourceName, state: .idle, spec: spec).first {
+            textureCache[key] = firstFrame
+            return firstFrame
+        }
         if let url = AssetLoader.url(forResource: resourceName, withExtension: "png"),
            let image = UIImage(contentsOfFile: url.path) {
             let texture = SKTexture(image: image)

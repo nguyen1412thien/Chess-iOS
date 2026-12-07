@@ -77,8 +77,11 @@ final class Chess2DBoardScene: SKScene {
     let boardLayer = SKNode()
     let highlightLayer = SKNode()
     let hintLayer = SKNode()
+    let pieceCropNode = SKCropNode()
+    let pieceMaskNode = SKSpriteNode(color: .white, size: CGSize(width: 320, height: 320))
     let pieceLayer = SKNode()
     let movingPieceLayer = SKNode()
+    let labelsLayer = SKNode()
 
     var pieceNodes: [Square: PieceNode] = [:]
     var textureCache: [String: SKTexture] = [:]
@@ -97,14 +100,19 @@ final class Chess2DBoardScene: SKScene {
         boardLayer.zPosition = 0
         highlightLayer.zPosition = 10
         hintLayer.zPosition = 20
-        pieceLayer.zPosition = 30
-        movingPieceLayer.zPosition = 40
+        pieceCropNode.zPosition = 30
+        pieceCropNode.maskNode = pieceMaskNode
+        pieceLayer.zPosition = 0
+        pieceCropNode.addChild(pieceLayer)
+        movingPieceLayer.zPosition = 35
+        labelsLayer.zPosition = 40
 
         addChild(boardLayer)
         addChild(highlightLayer)
         addChild(hintLayer)
-        addChild(pieceLayer)
+        addChild(pieceCropNode)
         addChild(movingPieceLayer)
+        addChild(labelsLayer)
 
         recalculateLayout()
         rebuildBoardSurface()
@@ -134,6 +142,9 @@ final class Chess2DBoardScene: SKScene {
             x: (size.width - totalSide) / 2 + frameMargin,
             y: (size.height - totalSide) / 2 + frameMargin
         )
+        let boardSide = squareSize * 8
+        pieceMaskNode.size = CGSize(width: boardSide, height: boardSide)
+        pieceMaskNode.position = CGPoint(x: boardOrigin.x + boardSide * 0.5, y: boardOrigin.y + boardSide * 0.5)
     }
 
     func pointForSquare(_ sq: Square) -> CGPoint {

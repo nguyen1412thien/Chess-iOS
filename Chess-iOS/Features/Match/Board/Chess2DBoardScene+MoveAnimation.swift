@@ -6,16 +6,20 @@ extension Chess2DBoardScene {
     var pieceSide: CGFloat { squareSize * 0.90 }
 
     func repositionAllPieces() {
-        let side = pieceSide
         for (sq, node) in pieceNodes {
-            let sx = node.face.xScale
-            let sy = node.face.yScale
-            node.face.setScale(1.0)
-            node.face.size = CGSize(width: side, height: side)
-            node.face.xScale = sx
-            node.face.yScale = sy
+            if theme.isAnimatedPixelTheme {
+                let assetName = (node.userData?["pixelAssetName"] as? String) ?? theme.pieceResourceName(for: node.piece)
+                layoutPixelPieceNode(node, pieceKind: node.piece.kind, assetName: assetName, at: sq)
+                if node.isSelected { node.zPosition = 60 }
+            } else {
+                let side = pieceSide
+                node.face.setScale(1.0)
+                node.face.size = CGSize(width: side, height: side)
+                node.face.xScale = 1
+                node.face.yScale = 1
+                node.position = pointForSquare(sq)
+            }
             setElevation(node.elevation, on: node)
-            node.position = pointForSquare(sq)
         }
     }
 
@@ -24,8 +28,18 @@ extension Chess2DBoardScene {
     func setElevation(_ elevation: CGFloat, on node: PieceNode) {
         let profile = theme.animationProfile
         node.elevation = elevation
-        node.face.position.y = squareSize * profile.liftHeightRatio * elevation
-        node.face.setScale(1 + profile.liftScale * elevation)
+        let sign: CGFloat = node.face.xScale < 0 ? -1 : 1
+        let baseY: CGFloat
+        if theme.isAnimatedPixelTheme {
+            let assetName = (node.userData?["pixelAssetName"] as? String) ?? theme.pieceResourceName(for: node.piece)
+            baseY = pixelSpriteLayout(for: node.piece.kind, assetName: assetName, facingSign: sign).localPos.y
+        } else {
+            baseY = 0
+        }
+        node.face.position.y = baseY + squareSize * profile.liftHeightRatio * elevation
+        let s = 1 + profile.liftScale * elevation
+        node.face.xScale = sign * s
+        node.face.yScale = s
     }
 
     func movePiece(_ piece: PieceNode, to layer: SKNode, zPosition: CGFloat) {
@@ -67,7 +81,7 @@ extension Chess2DBoardScene {
             node.removeAction(forKey: "pose")
 
             if selected {
-                node.zPosition = PieceZOrder.selected
+                node.zPosition = theme.isAnimatedPixelTheme ? 60 : PieceZOrder.selected
                 node.run(
                     elevationAction(
                         for: node,
@@ -79,9 +93,10 @@ extension Chess2DBoardScene {
                 )
             } else {
                 let duration: TimeInterval = reduceMotion ? 0.06 : 0.11
+                let restingZ = theme.isAnimatedPixelTheme ? pixelPieceZPosition(for: square) : PieceZOrder.resting
                 node.run(.sequence([
                     elevationAction(for: node, from: node.elevation, to: 0, duration: duration),
-                    .run { [weak node] in node?.zPosition = PieceZOrder.resting }
+                    .run { [weak node] in node?.zPosition = restingZ }
                 ]), withKey: "pose")
                 if selectedSquare == nil {
                     SoundManager.shared.playSoftMove()
@@ -113,10 +128,25 @@ extension Chess2DBoardScene {
     func resetPieceAppearance(_ node: PieceNode) {
         node.removeAllActions()
         node.alpha = 1
+        node.zRotation = 0
+        node.xScale = 1
+        node.yScale = 1
         node.isSelected = false
         node.face.removeAllActions()
-        node.face.position = .zero
-        node.face.setScale(1)
+        node.face.colorBlendFactor = 0
+        node.face.zRotation = 0
+        if theme.isAnimatedPixelTheme {
+            let facingSign: CGFloat = (node.piece.side == .black) ? -1 : 1
+            let assetName = (node.userData?["pixelAssetName"] as? String) ?? theme.pieceResourceName(for: node.piece)
+            let layout = pixelSpriteLayout(for: node.piece.kind, assetName: assetName, facingSign: facingSign)
+            node.face.size = layout.size
+            node.face.position = layout.localPos
+            node.face.xScale = facingSign
+        } else {
+            node.face.position = .zero
+            node.face.xScale = 1
+        }
+        node.face.yScale = 1
         setElevation(0, on: node)
     }
 
@@ -124,17 +154,38 @@ extension Chess2DBoardScene {
         for previous in movingPieces {
             resetPieceAppearance(previous)
             if let square = pieceNodes.first(where: { $0.value === previous })?.key {
-                previous.position = pointForSquare(square)
-                movePiece(previous, to: pieceLayer, zPosition: PieceZOrder.resting)
+                let restingZ: CGFloat
+                if theme.isAnimatedPixelTheme {
+                    normalizePixelPiecePlacement(previous, at: square)
+                    restingZ = pixelPieceZPosition(for: square)
+                } else {
+                    previous.position = pointForSquare(square)
+                    restingZ = PieceZOrder.resting
+                }
+                movePiece(previous, to: pieceLayer, zPosition: restingZ)
+                startPixelIdleIfNeeded(on: previous)
             } else {
                 previous.removeFromParent()
             }
         }
         movingPieces.removeAll()
 
+        pieceLayer.enumerateChildNodes(withName: "dyingPixelVictim") { node, _ in
+            node.removeAllActions()
+            node.removeFromParent()
+        }
+        movingPieceLayer.enumerateChildNodes(withName: "pixelProjectile") { node, _ in
+            node.removeAllActions()
+            node.removeFromParent()
+        }
         capturedPieceNode?.removeAllActions()
+        capturedPieceNode?.face.removeAllActions()
         capturedPieceNode?.removeFromParent()
         capturedPieceNode = nil
+    }
+
+    func startPixelIdleIfNeeded(on node: PieceNode) {
+        playPixelState(.idle, on: node, repeatForever: true)
     }
 
     func prepareMoverForFlight(_ mover: PieceNode) {
@@ -143,11 +194,11 @@ extension Chess2DBoardScene {
         mover.isSelected = false
         mover.face.removeAction(forKey: "restore")
         mover.face.removeAction(forKey: "promote")
-        if mover.elevation == 0 {
+        if mover.elevation == 0 && !theme.isAnimatedPixelTheme {
             mover.face.position = .zero
             mover.face.setScale(1)
         }
-        movePiece(mover, to: movingPieceLayer, zPosition: PieceZOrder.moving)
+        movePiece(mover, to: movingPieceLayer, zPosition: theme.isAnimatedPixelTheme ? 60 : PieceZOrder.moving)
     }
 
     func moveTravelDuration(distance: Double, isCheck: Bool) -> TimeInterval {
@@ -270,7 +321,7 @@ extension Chess2DBoardScene {
         prepareMoverForFlight(mover)
 
         // Castling rook parallel setup
-        var rookFlight: (node: PieceNode, target: CGPoint)?
+        var rookFlight: (node: PieceNode, target: CGPoint, toSquare: Square)?
         if isCastle {
             let isKingSide = move.to.c > move.from.c
             let rookFrom = Square(r: move.from.r, c: isKingSide ? 7 : 0)
@@ -279,7 +330,7 @@ extension Chess2DBoardScene {
                 pieceNodes[rookTo] = rookNode
                 movingPieces.append(rookNode)
                 prepareMoverForFlight(rookNode)
-                rookFlight = (rookNode, pointForSquare(rookTo))
+                rookFlight = (rookNode, pointForSquare(rookTo), rookTo)
             }
         }
 
@@ -296,7 +347,167 @@ extension Chess2DBoardScene {
             travel = moveTravelDuration(distance: distance, isCheck: isCheck)
         }
 
-        let motion = travelAction(to: target, duration: travel, mover: mover, pieceKind: movingPieceModel.kind)
+        let startPos = mover.position
+
+        if theme.isAnimatedPixelTheme {
+            mover.zPosition = PieceZOrder.moving + 50
+            let spec = theme.pixelSpec ?? .minifolksSpec
+            let isWhite = movingPieceModel.side == .white
+
+            if let rookFlight {
+                let rookStart = rookFlight.node.position
+                let rookDur = isDraggedDrop ? 0.22 : pixelWalkDuration(from: rookStart, to: rookFlight.target)
+                rookFlight.node.zPosition = PieceZOrder.moving + 40
+                playPixelState(.walk, on: rookFlight.node, repeatForever: true, facingDX: rookFlight.target.x - rookStart.x)
+                let rookMove = SKAction.move(to: rookFlight.target, duration: rookDur)
+                rookMove.timingMode = .linear
+                rookFlight.node.run(.sequence([
+                    rookMove,
+                    .run { [weak self, weak rookNode = rookFlight.node] in
+                        guard let self, let rookNode else { return }
+                        self.movePiece(rookNode, to: self.pieceLayer, zPosition: self.pixelPieceZPosition(for: rookFlight.toSquare))
+                        self.normalizePixelPiecePlacement(rookNode, at: rookFlight.toSquare)
+                        self.movingPieces.removeAll { $0 === rookNode }
+                        self.playPixelState(.idle, on: rookNode, repeatForever: true)
+                    }
+                ]), withKey: "flight")
+            }
+
+            if isCapture, let victim = capturedPieceNode {
+                self.capturedPieceNode = nil
+                victim.name = "dyingPixelVictim"
+                let dx = target.x - startPos.x
+                let dy = target.y - startPos.y
+                let isRanged = (movingPieceModel.kind == .queen || movingPieceModel.kind == .bishop)
+                let isMagic = (movingPieceModel.kind == .queen)
+                let attackerAsset = theme.pieceResourceName(for: movingPieceModel)
+                let victimAsset = theme.pieceResourceName(for: victim.piece)
+                let atkDur = PixelSpriteAnimator.shared.duration(assetName: attackerAsset, state: .attack, spec: spec)
+                let dieDur = PixelSpriteAnimator.shared.duration(assetName: victimAsset, state: .die, spec: spec)
+
+                if isRanged {
+                    let releaseDelay = atkDur * 0.50
+                    let flightDur = pixelProjectileDuration(from: startPos, to: target)
+                    let walkDur = pixelWalkDuration(from: startPos, to: target)
+                    let waitBeforeWalk = max(0.10, (releaseDelay + flightDur + dieDur + 0.30) - atkDur)
+
+                    playPixelState(.attack, on: mover, repeatForever: false, facingDX: dx)
+
+                    let frames = PixelSpriteAnimator.shared.projectileTextures(isMagic: isMagic, isWhite: isWhite)
+                    let proj = SKSpriteNode(texture: frames[0])
+                    proj.name = "pixelProjectile"
+                    let texSize = frames[0].size()
+                    if isMagic {
+                        proj.size = CGSize(width: squareSize * 0.62, height: squareSize * 0.62)
+                    } else {
+                        let w = squareSize * 0.72
+                        let h = max(squareSize * 0.26, w * (texSize.height / max(1, texSize.width)))
+                        proj.size = CGSize(width: w, height: h)
+                    }
+                    let projStart = CGPoint(x: startPos.x, y: startPos.y + squareSize * 0.08)
+                    proj.position = projStart
+                    proj.zPosition = 500
+                    proj.zRotation = atan2(dy, dx)
+                    if frames.count > 1 {
+                        proj.run(.repeatForever(.animate(with: frames, timePerFrame: 0.065)))
+                    }
+
+                    let fly = SKAction.move(to: target, duration: flightDur)
+                    fly.timingMode = .linear
+                    proj.isHidden = true
+                    movingPieceLayer.addChild(proj)
+                    proj.run(.sequence([
+                        .wait(forDuration: releaseDelay),
+                        .unhide(),
+                        fly,
+                        .removeFromParent(),
+                        .run { [weak self, weak victim] in
+                            guard let self else { return }
+                            self.spawnPixelImpact(at: target, isMagic: isMagic, isWhite: isWhite)
+                            self.reportMoveContact(audioID)
+                            if let victim {
+                                self.triggerPixelDie(victim: victim, facingDX: -dx, dieDur: dieDur)
+                            }
+                        }
+                    ]))
+
+                    let walkMove = SKAction.move(to: target, duration: walkDur)
+                    walkMove.timingMode = .linear
+                    mover.run(.sequence([
+                        .wait(forDuration: atkDur),
+                        .run { [weak self, weak mover] in
+                            if let mover { self?.playPixelState(.idle, on: mover, repeatForever: true) }
+                        },
+                        .wait(forDuration: waitBeforeWalk),
+                        .run { [weak self, weak mover] in
+                            if let mover { self?.playPixelState(.walk, on: mover, repeatForever: true, facingDX: dx) }
+                        },
+                        walkMove,
+                        .run { [weak self, weak mover, weak victim] in
+                            victim?.removeFromParent()
+                            guard let self, let mover else { return }
+                            self.finishPixelMove(mover: mover, targetSquare: move.to, move: move, movingPieceModel: movingPieceModel)
+                        }
+                    ]), withKey: "flight")
+                } else {
+                    let dist = max(1, hypot(dx, dy))
+                    let offset = squareSize * 0.30
+                    let approachPos = CGPoint(x: target.x - (dx / dist) * offset, y: target.y - (dy / dist) * offset)
+                    let walkDur = isDraggedDrop ? 0.18 : pixelWalkDuration(from: startPos, to: approachPos)
+                    let approachMove = SKAction.move(to: approachPos, duration: walkDur)
+                    approachMove.timingMode = .linear
+                    let hitDelay = atkDur * 0.45
+                    let postHitWait = max(0.06, max(atkDur, hitDelay + dieDur + 0.20) - hitDelay)
+                    let stepIn = SKAction.move(to: target, duration: 0.18)
+                    stepIn.timingMode = .linear
+
+                    playPixelState(.walk, on: mover, repeatForever: true, facingDX: dx)
+
+                    mover.run(.sequence([
+                        approachMove,
+                        .run { [weak self, weak mover] in
+                            if let mover { self?.playPixelState(.attack, on: mover, repeatForever: false, facingDX: dx) }
+                        },
+                        .wait(forDuration: hitDelay),
+                        .run { [weak self, weak victim] in
+                            guard let self else { return }
+                            self.spawnPixelImpact(at: target, isMagic: false, isWhite: isWhite)
+                            self.reportMoveContact(audioID)
+                            if let victim {
+                                self.triggerPixelDie(victim: victim, facingDX: -dx, dieDur: dieDur)
+                            }
+                        },
+                        .wait(forDuration: postHitWait),
+                        .run { [weak self, weak mover] in
+                            if let mover { self?.playPixelState(.walk, on: mover, repeatForever: true, facingDX: dx) }
+                        },
+                        stepIn,
+                        .run { [weak self, weak mover, weak victim] in
+                            victim?.removeFromParent()
+                            guard let self, let mover else { return }
+                            self.finishPixelMove(mover: mover, targetSquare: move.to, move: move, movingPieceModel: movingPieceModel)
+                        }
+                    ]), withKey: "flight")
+                }
+                return
+            }
+
+            let walkDur = isDraggedDrop ? 0.18 : pixelWalkDuration(from: startPos, to: target)
+            playPixelState(.walk, on: mover, repeatForever: true, facingDX: target.x - startPos.x)
+            let walkMove = SKAction.move(to: target, duration: walkDur)
+            walkMove.timingMode = .linear
+            mover.run(.sequence([
+                walkMove,
+                .run { [weak self, weak mover] in
+                    guard let self, let mover else { return }
+                    self.capturedPieceNode?.removeFromParent()
+                    self.capturedPieceNode = nil
+                    self.reportMoveContact(audioID)
+                    self.finishPixelMove(mover: mover, targetSquare: move.to, move: move, movingPieceModel: movingPieceModel)
+                }
+            ]), withKey: "flight")
+            return
+        }
 
         if let rookFlight {
             let rookDist = Double(hypot(rookFlight.target.x - rookFlight.node.position.x, rookFlight.target.y - rookFlight.node.position.y) / squareSize)
@@ -313,6 +524,8 @@ extension Chess2DBoardScene {
                 }
             ]), withKey: "flight")
         }
+
+        let motion = travelAction(to: target, duration: travel, mover: mover, pieceKind: movingPieceModel.kind)
 
         mover.run(.sequence([
             motion,
@@ -352,6 +565,72 @@ extension Chess2DBoardScene {
                 self.updateSelection()
             }
         ]), withKey: "flight")
+    }
+
+    // MARK: - Pixel Animation Helpers
+
+    private func pixelWalkDuration(from start: CGPoint, to end: CGPoint) -> TimeInterval {
+        let distTiles = hypot(end.x - start.x, end.y - start.y) / max(1, squareSize)
+        return min(1.25, max(0.42, 0.14 + TimeInterval(distTiles) * 0.26))
+    }
+
+    private func pixelProjectileDuration(from start: CGPoint, to end: CGPoint) -> TimeInterval {
+        let distTiles = hypot(end.x - start.x, end.y - start.y) / max(1, squareSize)
+        return min(0.70, max(0.34, 0.18 + TimeInterval(distTiles) * 0.11))
+    }
+
+    private func triggerPixelDie(victim: PieceNode, facingDX: CGFloat, dieDur: TimeInterval) {
+        victim.removeAllActions()
+        victim.face.removeAllActions()
+        playPixelState(.die, on: victim, repeatForever: false, facingDX: facingDX)
+        victim.run(.sequence([
+            .wait(forDuration: dieDur + 0.14),
+            .fadeOut(withDuration: 0.22),
+            .removeFromParent()
+        ]))
+    }
+
+    private func finishPixelMove(mover: PieceNode, targetSquare: Square, move: Move, movingPieceModel: Piece) {
+        awaitingMoveContact = false
+        if let promotedKind = move.promotion {
+            let promotedPiece = Piece(side: movingPieceModel.side, kind: promotedKind)
+            mover.piece = promotedPiece
+            let newAsset = theme.pieceResourceName(for: promotedPiece)
+            mover.userData = mover.userData ?? NSMutableDictionary()
+            mover.userData?["pixelAssetName"] = newAsset
+            mover.userData?["pixelPieceKind"] = promotedPiece.kind.rawValue
+            mover.userData?["pixelIsRoyal"] = (promotedPiece.kind == .king || promotedPiece.kind == .queen)
+            mover.face.texture = pieceTexture(for: promotedPiece)
+        }
+        movePiece(mover, to: pieceLayer, zPosition: pixelPieceZPosition(for: targetSquare))
+        normalizePixelPiecePlacement(mover, at: targetSquare)
+        refreshHighlightsAndHints()
+        movingPieces.removeAll { $0 === mover }
+        playPixelState(.idle, on: mover, repeatForever: true)
+        updateSelection()
+    }
+
+    private func spawnPixelImpact(at pos: CGPoint, isMagic: Bool, isWhite: Bool) {
+        let color: UIColor = isMagic
+            ? (isWhite ? UIColor(red: 0.45, green: 0.90, blue: 1.0, alpha: 1) : UIColor(red: 0.98, green: 0.28, blue: 0.48, alpha: 1))
+            : UIColor(red: 1.0, green: 0.92, blue: 0.55, alpha: 1)
+        for i in 0..<6 {
+            let spark = SKSpriteNode(color: color, size: CGSize(width: 4, height: 4))
+            spark.position = pos
+            spark.zPosition = 510
+            movingPieceLayer.addChild(spark)
+            let angle = CGFloat(i) * (.pi * 2 / 6) + CGFloat.random(in: -0.25...0.25)
+            let radius = squareSize * CGFloat.random(in: 0.22...0.38)
+            let target = CGPoint(x: pos.x + cos(angle) * radius, y: pos.y + sin(angle) * radius)
+            spark.run(.sequence([
+                .group([
+                    .move(to: target, duration: 0.20),
+                    .fadeOut(withDuration: 0.20),
+                    .scale(to: 0.3, duration: 0.20)
+                ]),
+                .removeFromParent()
+            ]))
+        }
     }
 
     // MARK: - Undo Chain Animation

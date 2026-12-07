@@ -176,8 +176,10 @@ extension Chess2DBoardScene {
             let progress = self.travelProgress(time)
             node.position = CGPoint(x: origin.x + delta.dx * progress, y: origin.y + delta.dy * progress)
             if !self.reduceMotion {
+                let endElevation = self.liftedElevation * 0.55
+                let baseElev = initialElevation + (endElevation - initialElevation) * progress
                 let arc = sin(.pi * progress) * (arcRatio / max(0.01, profile.liftHeightRatio))
-                let elev = min(1.35, max(self.liftedElevation * (1 - progress) + arc, initialElevation * (1 - progress)))
+                let elev = min(1.20, baseElev + arc)
                 self.setElevation(elev, on: node)
             } else {
                 let elev = initialElevation + (self.liftedElevation - initialElevation) * progress
@@ -200,19 +202,20 @@ extension Chess2DBoardScene {
             ])
         }
 
+        let startElevation = min(elevation, max(0.35 * liftedElevation, node.elevation))
         let profile = theme.animationProfile
         let duration = isCheck
             ? profile.checkLandingDuration
             : (isCapture ? profile.captureLandingDuration : profile.landingDuration)
-        let raisedScale = 1 + profile.liftScale * elevation
+        let raisedScale = 1 + profile.liftScale * startElevation
         let impactSquashX = isCapture ? profile.captureSquashX : profile.squashX
         let impactSquashY = isCapture ? profile.captureSquashY : profile.squashY
-        let dipY: CGFloat = isCapture ? -0.036 : (isCheck ? -0.032 : -0.020)
+        let dipY: CGFloat = isCapture ? -0.015 : (isCheck ? -0.013 : -0.008)
 
         let poses: [(time: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat)] = [
-            (0, profile.liftHeightRatio * elevation, raisedScale, raisedScale),
-            (0.48, dipY, impactSquashX, impactSquashY),
-            (0.76, isCapture ? 0.020 : 0.012, 0.99, 1.01),
+            (0, profile.liftHeightRatio * startElevation, raisedScale, raisedScale),
+            (0.52, dipY, impactSquashX, impactSquashY),
+            (0.80, isCapture ? 0.006 : 0.003, 0.997, 1.003),
             (1, 0, 1, 1)
         ]
 
@@ -224,7 +227,7 @@ extension Chess2DBoardScene {
             let end = poses[next]
             let t = (progress - start.time) / (end.time - start.time)
             let eased = t * t * (3 - 2 * t)
-            self.setElevation(next == 1 ? elevation * (1 - eased) : 0, on: piece)
+            self.setElevation(next == 1 ? startElevation * (1 - eased) : 0, on: piece)
             piece.face.position.y = self.squareSize * (start.y + (end.y - start.y) * eased)
             piece.face.xScale = start.width + (end.width - start.width) * eased
             piece.face.yScale = start.height + (end.height - start.height) * eased
@@ -303,7 +306,7 @@ extension Chess2DBoardScene {
             rookFlight.node.run(.sequence([
                 rookMotion,
                 .run { [weak rookNode = rookFlight.node] in rookNode?.position = rookFlight.target },
-                landing(for: rookFlight.node, from: liftedElevation, isCapture: false, isCheck: false),
+                landing(for: rookFlight.node, from: liftedElevation * 0.55, isCapture: false, isCheck: false),
                 .run { [weak self, weak rookNode = rookFlight.node] in
                     guard let self, let rookNode else { return }
                     self.movePiece(rookNode, to: self.pieceLayer, zPosition: PieceZOrder.resting)
@@ -327,8 +330,8 @@ extension Chess2DBoardScene {
                     mover.face.texture = self.pieceTexture(for: promotedPiece)
                     if !self.reduceMotion {
                         mover.face.run(.sequence([
-                            .scale(to: 1.14, duration: 0.06),
-                            .scale(to: 1.0, duration: 0.08)
+                            .scale(to: 1.07, duration: 0.09),
+                            .scale(to: 1.0, duration: 0.09)
                         ]), withKey: "promote")
                     }
                 }
@@ -336,7 +339,7 @@ extension Chess2DBoardScene {
             },
             landing(
                 for: mover,
-                from: liftedElevation,
+                from: liftedElevation * 0.55,
                 isCapture: isCapture,
                 isCheck: isCheck,
                 onContact: { [weak self] in
@@ -461,7 +464,7 @@ extension Chess2DBoardScene {
                 rookNode.run(.sequence([
                     rookMotion,
                     .run { [weak rookNode] in rookNode?.position = rookTarget },
-                    landing(for: rookNode, from: liftedElevation, isCapture: false, isCheck: false),
+                    landing(for: rookNode, from: liftedElevation * 0.55, isCapture: false, isCheck: false),
                     .run { [weak self, weak rookNode] in
                         guard let self, let rookNode else { return }
                         self.movePiece(rookNode, to: self.pieceLayer, zPosition: PieceZOrder.resting)
@@ -487,7 +490,7 @@ extension Chess2DBoardScene {
             },
             landing(
                 for: mover,
-                from: liftedElevation,
+                from: liftedElevation * 0.55,
                 isCapture: restoredCaptured != nil,
                 onContact: { [weak self] in
                     guard let self, let audioID else { return }

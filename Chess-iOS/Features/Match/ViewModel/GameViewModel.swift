@@ -92,9 +92,14 @@ final class GameViewModel {
         let defaults = UserDefaults.standard
         self.winStreak = defaults.integer(forKey: "chess_win_streak")
 
-        if let rawTheme = defaults.string(forKey: "chess_theme"),
-           let parsedTheme = ChessTheme(rawValue: rawTheme) {
-            self.theme = parsedTheme
+        if let rawTheme = defaults.string(forKey: "chess_theme") {
+            if rawTheme == "classic_wood" {
+                self.theme = .classicGreen
+            } else if let parsedTheme = ChessTheme(rawValue: rawTheme) {
+                self.theme = parsedTheme
+            } else {
+                self.theme = .simpleModern
+            }
         } else {
             self.theme = .simpleModern
         }

@@ -38,15 +38,13 @@ extension Chess2DBoardScene {
         let key = "\(theme.rawValue)_\(piece.side.rawValue)_\(piece.kind.rawValue)"
         if let cached = textureCache[key] { return cached }
 
-        if theme == .simpleModern {
-            let resourceName = theme.simplePieceResourceName(for: piece)
-            if let url = AssetLoader.url(forResource: resourceName, withExtension: "png"),
-               let image = UIImage(contentsOfFile: url.path) {
-                let texture = SKTexture(image: image)
-                texture.filteringMode = .linear
-                textureCache[key] = texture
-                return texture
-            }
+        let resourceName = theme.pieceResourceName(for: piece)
+        if let url = AssetLoader.url(forResource: resourceName, withExtension: "png"),
+           let image = UIImage(contentsOfFile: url.path) {
+            let texture = SKTexture(image: image)
+            texture.filteringMode = .linear
+            textureCache[key] = texture
+            return texture
         }
 
         let size: CGFloat = 160
@@ -56,8 +54,12 @@ extension Chess2DBoardScene {
             cg.setAllowsAntialiasing(true)
             cg.setShouldAntialias(true)
 
-            let fill = piece.side == .white ? WoodTheme.whitePieceFill : WoodTheme.blackPieceFill
-            let stroke = piece.side == .white ? WoodTheme.whitePieceStroke : WoodTheme.blackPieceStroke
+            let fill = piece.side == .white
+                ? UIColor(red: 0.98, green: 0.98, blue: 0.97, alpha: 1)
+                : UIColor(red: 0.16, green: 0.17, blue: 0.19, alpha: 1)
+            let stroke = piece.side == .white
+                ? UIColor(red: 0.20, green: 0.22, blue: 0.24, alpha: 1)
+                : UIColor(red: 0.86, green: 0.88, blue: 0.85, alpha: 0.92)
 
             let path = stauntonPath(for: piece.kind, in: CGRect(x: 16, y: 12, width: size - 32, height: size - 24))
             fill.setFill()

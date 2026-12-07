@@ -3,14 +3,14 @@ import UIKit
 
 enum ChessTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case simpleModern = "simple_modern"
-    case classicWood = "classic_wood"
+    case classicGreen = "classic_green"
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .classicWood: "Gỗ Cổ Điển"
         case .simpleModern: "Tối Giản (Simple)"
+        case .classicGreen: "Cổ Điển (Xanh Lá)"
         }
     }
 
@@ -18,32 +18,32 @@ enum ChessTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var accentColor: Color {
         switch self {
-        case .classicWood:
-            WoodTheme.accentColor
         case .simpleModern:
             Color(red: 0x7B / 255.0, green: 0x61 / 255.0, blue: 0xFF / 255.0) // #7B61FF
+        case .classicGreen:
+            Color(red: 119.0 / 255.0, green: 149.0 / 255.0, blue: 85.0 / 255.0) // #779555
         }
     }
 
     var sealBackground: Color {
         switch self {
-        case .classicWood:
-            WoodTheme.sealBrown
         case .simpleModern:
             Color(red: 0x34 / 255.0, green: 0x36 / 255.0, blue: 0x4C / 255.0) // #34364C
+        case .classicGreen:
+            Color(red: 79.0 / 255.0, green: 106.0 / 255.0, blue: 54.0 / 255.0) // #4F6A36
         }
     }
 
     func backdropColors(for colorScheme: ColorScheme) -> [Color] {
         switch self {
-        case .classicWood:
-            return colorScheme == .dark
-                ? [Color(red: 0.13, green: 0.09, blue: 0.07), Color(red: 0.08, green: 0.05, blue: 0.04)]
-                : [Color(red: 0.96, green: 0.92, blue: 0.86), Color(red: 0.89, green: 0.81, blue: 0.70)]
         case .simpleModern:
             return colorScheme == .dark
                 ? [Color(red: 0x1D / 255.0, green: 0x1F / 255.0, blue: 0x2E / 255.0), Color(red: 0x12 / 255.0, green: 0x13 / 255.0, blue: 0x1D / 255.0)]
                 : [Color(red: 0xF4 / 255.0, green: 0xF7 / 255.0, blue: 0xFA / 255.0), Color(red: 0xE8 / 255.0, green: 0xED / 255.0, blue: 0xF9 / 255.0)]
+        case .classicGreen:
+            return colorScheme == .dark
+                ? [Color(red: 0.09, green: 0.11, blue: 0.08), Color(red: 0.05, green: 0.07, blue: 0.05)]
+                : [Color(red: 0.96, green: 0.97, blue: 0.94), Color(red: 0.91, green: 0.93, blue: 0.88)]
         }
     }
 
@@ -51,131 +51,136 @@ enum ChessTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var lightSquareUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.lightSquareUI
         case .simpleModern: UIColor(red: 0xE8 / 255.0, green: 0xED / 255.0, blue: 0xF9 / 255.0, alpha: 1) // #E8EDF9
+        case .classicGreen: UIColor(red: 239.0 / 255.0, green: 238.0 / 255.0, blue: 210.0 / 255.0, alpha: 1) // #EFEED2
         }
     }
 
     var darkSquareUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.darkSquareUI
         case .simpleModern: UIColor(red: 0xB7 / 255.0, green: 0xC0 / 255.0, blue: 0xD8 / 255.0, alpha: 1) // #B7C0D8
+        case .classicGreen: UIColor(red: 119.0 / 255.0, green: 149.0 / 255.0, blue: 85.0 / 255.0, alpha: 1) // #779555
         }
     }
 
     var frameUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.frameUI
         case .simpleModern: UIColor(red: 0xF4 / 255.0, green: 0xF7 / 255.0, blue: 0xFA / 255.0, alpha: 1) // #F4F7FA
+        case .classicGreen: UIColor(red: 248.0 / 255.0, green: 248.0 / 255.0, blue: 248.0 / 255.0, alpha: 1) // #F8F8F8
         }
     }
 
     var frameInnerUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.frameInnerUI
         case .simpleModern: UIColor(red: 0xB7 / 255.0, green: 0xC0 / 255.0, blue: 0xD8 / 255.0, alpha: 0.6)
+        case .classicGreen: UIColor(red: 119.0 / 255.0, green: 149.0 / 255.0, blue: 85.0 / 255.0, alpha: 0.45) // #779555
         }
     }
 
     var frameBorderUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.accentUI.withAlphaComponent(0.45)
         case .simpleModern: UIColor(red: 0xB7 / 255.0, green: 0xC0 / 255.0, blue: 0xD8 / 255.0, alpha: 0.5)
+        case .classicGreen: UIColor(red: 0xC8 / 255.0, green: 0xD1 / 255.0, blue: 0xBE / 255.0, alpha: 0.70) // #C8D1BE
         }
     }
 
     var coordTextUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.coordTextUI
         case .simpleModern: UIColor(red: 0x34 / 255.0, green: 0x36 / 255.0, blue: 0x4C / 255.0, alpha: 0.72) // #34364C
+        case .classicGreen: UIColor(red: 0x5C / 255.0, green: 0x63 / 255.0, blue: 0x56 / 255.0, alpha: 0.85) // #5C6356
         }
     }
 
     var selectedHighlightUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.selectedHighlightUI
         case .simpleModern: UIColor(red: 0x7B / 255.0, green: 0x61 / 255.0, blue: 0xFF / 255.0, alpha: 0.50) // #7B61FF @ 50%
+        case .classicGreen: UIColor(red: 0xF6 / 255.0, green: 0xF6 / 255.0, blue: 0x69 / 255.0, alpha: 0.62) // #F6F669
         }
     }
 
     var lastMoveHighlightUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.lastMoveHighlightUI
         case .simpleModern: UIColor(red: 0x7B / 255.0, green: 0x61 / 255.0, blue: 0xFF / 255.0, alpha: 0.26)
+        case .classicGreen: UIColor(red: 0xF6 / 255.0, green: 0xF6 / 255.0, blue: 0x69 / 255.0, alpha: 0.42) // #F6F669
         }
     }
 
     var coachHighlightUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.coachHighlightUI
         case .simpleModern: UIColor(red: 0.22, green: 0.62, blue: 0.95, alpha: 0.44)
+        case .classicGreen: UIColor(red: 0.22, green: 0.62, blue: 0.95, alpha: 0.48)
         }
     }
 
     var checkHighlightUI: UIColor {
         switch self {
-        case .classicWood: WoodTheme.checkHighlightUI
         case .simpleModern: UIColor(red: 0.92, green: 0.24, blue: 0.24, alpha: 0.68)
+        case .classicGreen: UIColor(red: 0.92, green: 0.24, blue: 0.24, alpha: 0.72)
         }
     }
 
     var hintDotUI: UIColor {
         switch self {
-        case .classicWood: UIColor.black.withAlphaComponent(0.26)
         case .simpleModern: UIColor(red: 0x7B / 255.0, green: 0x61 / 255.0, blue: 0xFF / 255.0, alpha: 0.50) // #7B61FF @ 50%
+        case .classicGreen: UIColor.black.withAlphaComponent(0.22)
         }
     }
 
     var hintRingUI: UIColor {
         switch self {
-        case .classicWood: UIColor.black.withAlphaComponent(0.28)
         case .simpleModern: UIColor(red: 0x7B / 255.0, green: 0x61 / 255.0, blue: 0xFF / 255.0, alpha: 0.55)
+        case .classicGreen: UIColor.black.withAlphaComponent(0.26)
         }
     }
 
     // MARK: - Piece Assets
 
-    func simplePieceResourceName(for piece: Piece) -> String {
-        "simple_\(piece.side.rawValue)_\(piece.kind.rawValue)"
+    func pieceResourceName(for piece: Piece) -> String {
+        switch self {
+        case .classicGreen:
+            "classic_green_\(piece.side.rawValue)_\(piece.kind.rawValue)"
+        case .simpleModern:
+            "simple_\(piece.side.rawValue)_\(piece.kind.rawValue)"
+        }
     }
 
     // MARK: - Animation Profile
 
     var animationProfile: ChessAnimationProfile {
         switch self {
-        case .classicWood:
+        case .classicGreen:
             ChessAnimationProfile(
-                liftScale: 0.09,
-                liftHeightRatio: 0.15,
-                travelBaseDuration: 0.28,
-                travelDistanceFactor: 0.032,
-                travelMaxDuration: 0.48,
-                landingDuration: 0.24,
-                captureLandingDuration: 0.29,
-                checkLandingDuration: 0.22,
-                squashX: 1.05,
-                squashY: 0.95,
-                captureSquashX: 1.08,
-                captureSquashY: 0.92,
-                knightArcHeightRatio: 0.28,
-                normalArcHeightRatio: 0.08
+                liftScale: 0.06,
+                liftHeightRatio: 0.10,
+                travelBaseDuration: 0.24,
+                travelDistanceFactor: 0.026,
+                travelMaxDuration: 0.40,
+                landingDuration: 0.16,
+                captureLandingDuration: 0.19,
+                checkLandingDuration: 0.15,
+                squashX: 1.018,
+                squashY: 0.985,
+                captureSquashX: 1.032,
+                captureSquashY: 0.972,
+                knightArcHeightRatio: 0.18,
+                normalArcHeightRatio: 0.045
             )
         case .simpleModern:
             ChessAnimationProfile(
-                liftScale: 0.075,
-                liftHeightRatio: 0.12,
-                travelBaseDuration: 0.24,
-                travelDistanceFactor: 0.028,
-                travelMaxDuration: 0.42,
-                landingDuration: 0.21,
-                captureLandingDuration: 0.25,
-                checkLandingDuration: 0.19,
-                squashX: 1.035,
-                squashY: 0.965,
-                captureSquashX: 1.06,
-                captureSquashY: 0.94,
-                knightArcHeightRatio: 0.22,
-                normalArcHeightRatio: 0.04
+                liftScale: 0.05,
+                liftHeightRatio: 0.085,
+                travelBaseDuration: 0.20,
+                travelDistanceFactor: 0.022,
+                travelMaxDuration: 0.35,
+                landingDuration: 0.14,
+                captureLandingDuration: 0.17,
+                checkLandingDuration: 0.13,
+                squashX: 1.012,
+                squashY: 0.990,
+                captureSquashX: 1.024,
+                captureSquashY: 0.980,
+                knightArcHeightRatio: 0.15,
+                normalArcHeightRatio: 0.03
             )
         }
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MatchMenuView: View, Equatable {
     let isPvP: Bool
+    let canFlipBoard: Bool
     let canStartNewGame: Bool
     let size: CGFloat
     let openSettings: () -> Void
@@ -12,7 +13,10 @@ struct MatchMenuView: View, Equatable {
     let openLobby: () -> Void
 
     nonisolated static func == (lhs: MatchMenuView, rhs: MatchMenuView) -> Bool {
-        lhs.isPvP == rhs.isPvP && lhs.canStartNewGame == rhs.canStartNewGame && lhs.size == rhs.size
+        lhs.isPvP == rhs.isPvP
+            && lhs.canFlipBoard == rhs.canFlipBoard
+            && lhs.canStartNewGame == rhs.canStartNewGame
+            && lhs.size == rhs.size
     }
 
     var body: some View {
@@ -26,7 +30,9 @@ struct MatchMenuView: View, Equatable {
                 if isPvP {
                     Button("Phòng trực tuyến", systemImage: "person.2", action: openLobby)
                 } else {
-                    Button("Đảo bàn cờ", systemImage: "arrow.up.arrow.down", action: flipBoard)
+                    if canFlipBoard {
+                        Button("Đảo bàn cờ", systemImage: "arrow.up.arrow.down", action: flipBoard)
+                    }
                     Button("Ván mới", systemImage: "plus.circle", action: startNewGame)
                         .disabled(!canStartNewGame)
                 }

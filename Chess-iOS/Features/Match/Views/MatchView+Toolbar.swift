@@ -79,6 +79,7 @@ extension MatchView {
     var matchMenu: some View {
         MatchMenuView(
             isPvP: vm.mode == .pvp,
+            canFlipBoard: vm.mode == .local,
             canStartNewGame: vm.mode != .pvp,
             size: toolbarHeight,
             openSettings: { sheet = .settings },

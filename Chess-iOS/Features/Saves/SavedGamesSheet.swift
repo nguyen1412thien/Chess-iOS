@@ -84,10 +84,11 @@ struct SavedGamesSheet: View {
             .navigationTitle("Ván cờ đã lưu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                     }
+                    .accessibilityLabel("Đóng")
                 }
             }
             .onAppear {

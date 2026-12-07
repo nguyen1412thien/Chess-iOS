@@ -7,13 +7,26 @@ extension GameViewModel {
         pvpToken = room.playerToken
         pvpLocalSide = resolvedSide
         pvpChatMessages = room.chat ?? []
+        pvpTimeline = pvpChatMessages.map { msg in
+            ChatMessage(
+                sender: msg.senderSide == resolvedSide ? .user : .opponent,
+                senderName: msg.senderName,
+                text: msg.text,
+                isPrivateCoach: false,
+                serverMessageID: msg.id
+            )
+        }
+        isCoachThinking = false
         unreadChatCount = 0
         pvpMoveError = nil
         pvpRematchError = nil
         pvpRematchNotice = nil
         isSendingRematch = false
-        whiteRemainingSeconds = room.whiteRemainingSeconds ?? 600
-        blackRemainingSeconds = room.blackRemainingSeconds ?? 600
+        pvpGameTimeSeconds = room.gameTimeSeconds ?? 600
+        pvpMoveTimeoutSeconds = room.moveTimeoutSeconds ?? 0
+        pvpMoveRemainingSeconds = room.moveRemainingSeconds ?? pvpMoveTimeoutSeconds
+        whiteRemainingSeconds = room.whiteRemainingSeconds ?? pvpGameTimeSeconds
+        blackRemainingSeconds = room.blackRemainingSeconds ?? pvpGameTimeSeconds
 
         startNewGame(mode: .pvp, preferredSide: resolvedSide)
         isBoardFlipped = (resolvedSide == .black)
@@ -30,6 +43,8 @@ extension GameViewModel {
         pvpToken = nil
         pvpLocalSide = nil
         pvpChatMessages = []
+        pvpTimeline = []
+        isCoachThinking = false
         unreadChatCount = 0
         pvpMoveError = nil
         pvpRematchError = nil
@@ -93,6 +108,17 @@ extension GameViewModel {
             }
         }
 
+        if let gameSec = room.gameTimeSeconds {
+            pvpGameTimeSeconds = gameSec
+        }
+        if let moveTimeoutSec = room.moveTimeoutSeconds {
+            pvpMoveTimeoutSeconds = moveTimeoutSec
+        }
+        if let moveRemSec = room.moveRemainingSeconds {
+            pvpMoveRemainingSeconds = moveRemSec
+        } else if pvpMoveTimeoutSeconds > 0 {
+            pvpMoveRemainingSeconds = pvpMoveTimeoutSeconds
+        }
         if let whiteSec = room.whiteRemainingSeconds {
             whiteRemainingSeconds = whiteSec
         }
@@ -169,6 +195,9 @@ extension GameViewModel {
         moveAudioID += 1
         moveIsCheck = record.isCheck
         pendingMoveSound = (moveAudioID, record.captured != nil, record.isCheck)
+        if pvpMoveTimeoutSeconds > 0 {
+            pvpMoveRemainingSeconds = pvpMoveTimeoutSeconds
+        }
 
         outcome = ChessEngine.outcome(for: nextState, positionCounts: positionCounts)
         if outcome.isGameOver {
@@ -279,6 +308,17 @@ extension GameViewModel {
     func appendPvpChatMessage(_ msg: PvPChatMessage, countUnread: Bool = true) {
         guard !pvpChatMessages.contains(where: { $0.id == msg.id }) else { return }
         pvpChatMessages.append(msg)
+        if !pvpTimeline.contains(where: { $0.serverMessageID == msg.id }) {
+            pvpTimeline.append(
+                ChatMessage(
+                    sender: msg.senderSide == pvpLocalSide ? .user : .opponent,
+                    senderName: msg.senderName,
+                    text: msg.text,
+                    isPrivateCoach: false,
+                    serverMessageID: msg.id
+                )
+            )
+        }
         if countUnread && !isPvpChatOpen && msg.senderSide != pvpLocalSide {
             unreadChatCount += 1
         }

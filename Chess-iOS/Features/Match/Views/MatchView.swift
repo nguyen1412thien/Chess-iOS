@@ -93,6 +93,7 @@ struct MatchView: View {
         }
         .sheet(item: $sheet) { item in
             sheetContent(for: item)
+                .tint(accent)
         }
     }
 
@@ -146,7 +147,10 @@ struct MatchView: View {
         case .settings:
             SettingsSheet()
         case .lobby:
-            PvPLobbySheet { inGame = true }
+            PvPLobbySheet(
+                onJoined: { inGame = true },
+                onLeft: { inGame = false }
+            )
         }
     }
 }

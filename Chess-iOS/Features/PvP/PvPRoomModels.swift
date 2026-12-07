@@ -51,7 +51,7 @@ struct PvPRoom: Equatable, Codable, Identifiable, Sendable {
     let id: String
     let code: String
     let status: String?
-    let whiteName: String
+    let whiteName: String?
     let blackName: String?
     let supportsRematch: Bool
     let rematchOffer: PvPRematchOffer?
@@ -61,9 +61,16 @@ struct PvPRoom: Equatable, Codable, Identifiable, Sendable {
     let turn: Side?
     let moves: [PvPRoomMove]?
     let outcome: PvPRoomOutcome?
+    let gameTimeSeconds: Double?
+    let moveTimeoutSeconds: Double?
     let whiteRemainingSeconds: Double?
     let blackRemainingSeconds: Double?
+    let moveRemainingSeconds: Double?
     let chat: [PvPChatMessage]?
+
+    var isBothPlayersJoined: Bool {
+        whiteName != nil && blackName != nil
+    }
 }
 
 struct PvPRematchResult: Equatable, Codable, Sendable {

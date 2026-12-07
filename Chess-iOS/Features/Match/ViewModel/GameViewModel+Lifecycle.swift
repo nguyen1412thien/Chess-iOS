@@ -36,7 +36,7 @@ extension GameViewModel {
             }
             return "Hòa cờ • \(gameOverReason)"
         }
-        if mode == .pvp && pvpRoom?.blackName == nil {
+        if mode == .pvp && pvpRoom?.isBothPlayersJoined != true {
             return "Đang chờ đối thủ vào phòng..."
         }
         if mode == .ai && isAIThinking {
@@ -65,7 +65,7 @@ extension GameViewModel {
         case .ai:
             return state.turn == playerSide && !isAIThinking
         case .pvp:
-            return pvpRoom?.blackName != nil && state.turn == pvpLocalSide
+            return pvpRoom?.isBothPlayersJoined == true && state.turn == pvpLocalSide
         }
     }
 
@@ -194,6 +194,9 @@ extension GameViewModel {
 
         outcome = ChessEngine.outcome(for: nextState, positionCounts: positionCounts)
         if mode == .pvp {
+            if pvpMoveTimeoutSeconds > 0 {
+                pvpMoveRemainingSeconds = pvpMoveTimeoutSeconds
+            }
             sendPvpMove(move)
         }
         if outcome.isGameOver {

@@ -15,6 +15,12 @@ struct CoachChatSheet: View {
         "Chiến thuật cần lưu ý"
     ]
 
+    private let pvpCoachChips = [
+        "Gợi ý nước đi",
+        "Đánh giá thế cờ",
+        "Nước đi vừa rồi ổn không?"
+    ]
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -37,7 +43,7 @@ struct CoachChatSheet: View {
                 .onChange(of: vm.coachMessages.last?.id) {
                     proxy.scrollTo(ScrollTarget.latest, anchor: .bottom)
                 }
-                .onChange(of: vm.pvpChatMessages.last?.id) {
+                .onChange(of: vm.pvpTimeline.last?.id) {
                     proxy.scrollTo(ScrollTarget.latest, anchor: .bottom)
                 }
                 .onChange(of: vm.isCoachThinking) {
@@ -73,24 +79,32 @@ struct CoachChatSheet: View {
 
     @ViewBuilder
     private var pvpChatContent: some View {
-        if vm.pvpChatMessages.isEmpty {
-            Text("Nhắn tin trực tiếp với đối thủ trong phòng \(vm.pvpRoom?.code ?? "").")
+        if vm.pvpTimeline.isEmpty {
+            Text("Nhắn tin trực tiếp với đối thủ trong phòng \(vm.pvpRoom?.code ?? "") hoặc hỏi nhanh Trợ lý riêng tư bên dưới.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 4)
         }
 
-        ForEach(vm.pvpChatMessages) { msg in
-            let isMine = msg.senderSide == vm.pvpLocalSide
+        ForEach(vm.pvpTimeline) { msg in
+            let isMine = msg.sender == .user
             HStack {
                 if isMine { Spacer(minLength: 40) }
-                VStack(alignment: isMine ? .trailing : .leading, spacing: 3) {
-                    if !isMine {
-                        Text(msg.senderName)
+                VStack(alignment: isMine ? .trailing : .leading, spacing: 4) {
+                    if msg.isPrivateCoach {
+                        Label(
+                            msg.sender == .coach ? "Trợ lý • Riêng tư" : "Hỏi Trợ lý • Riêng tư",
+                            systemImage: "sparkles"
+                        )
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(vm.theme.accentColor)
+                    } else if msg.sender == .opponent, let senderName = msg.senderName {
+                        Text(senderName)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
-                    Text(msg.text)
+
+                    Text(.init(msg.text))
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12)
@@ -101,8 +115,28 @@ struct CoachChatSheet: View {
                                 : AnyShapeStyle(.ultraThinMaterial)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                    if msg.isPrivateCoach, let move = msg.suggestedMove {
+                        Button {
+                            vm.highlightSuggestedMove(move)
+                            dismiss()
+                        } label: {
+                            Label("Xem nước \(move.uci) trên bàn cờ", systemImage: "arrow.up.right.circle")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(.glass)
+                    }
                 }
                 if !isMine { Spacer(minLength: 40) }
+            }
+        }
+
+        if vm.isCoachThinking {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Trợ lý đang phân tích…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -137,23 +171,26 @@ struct CoachChatSheet: View {
 
     private var composer: some View {
         VStack(spacing: 8) {
-            if vm.mode != .pvp {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(quickPrompts, id: \.self) { chip in
-                            Button(chip) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    let chips = vm.mode == .pvp ? pvpCoachChips : quickPrompts
+                    ForEach(chips, id: \.self) { chip in
+                        Button(chip) {
+                            if vm.mode == .pvp {
+                                vm.sendPrivateCoachPrompt(chip)
+                            } else {
                                 vm.askCoach(chip)
                             }
-                            .font(.caption.weight(.medium))
-                            .buttonStyle(.glass)
-                            .disabled(vm.isCoachThinking)
                         }
+                        .font(.caption.weight(.medium))
+                        .buttonStyle(.glass)
+                        .disabled(vm.isCoachThinking)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
             }
+            .scrollIndicators(.hidden)
 
             HStack(spacing: 8) {
                 TextField(vm.mode == .pvp ? "Nhắn tin với đối thủ…" : "Hỏi về thế cờ…", text: $inputText, axis: .vertical)

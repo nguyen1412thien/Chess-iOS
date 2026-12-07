@@ -8,18 +8,32 @@ extension GameViewModel {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, mode == .pvp, !gameOver else { break }
                 // Clock only ticks once both players are in the room
-                guard pvpRoom?.blackName != nil else { continue }
-                if state.turn == .white {
-                    whiteRemainingSeconds = max(0, whiteRemainingSeconds - 1)
-                    if whiteRemainingSeconds == 0 {
-                        outcome = .timeout(winner: .black)
-                        handleGameOver()
+                guard pvpRoom?.isBothPlayersJoined == true else { continue }
+
+                if pvpGameTimeSeconds > 0 {
+                    if state.turn == .white {
+                        whiteRemainingSeconds = max(0, whiteRemainingSeconds - 1)
+                        if whiteRemainingSeconds == 0 {
+                            outcome = .timeout(winner: .black)
+                            handleGameOver()
+                            break
+                        }
+                    } else {
+                        blackRemainingSeconds = max(0, blackRemainingSeconds - 1)
+                        if blackRemainingSeconds == 0 {
+                            outcome = .timeout(winner: .white)
+                            handleGameOver()
+                            break
+                        }
                     }
-                } else {
-                    blackRemainingSeconds = max(0, blackRemainingSeconds - 1)
-                    if blackRemainingSeconds == 0 {
-                        outcome = .timeout(winner: .white)
+                }
+
+                if pvpMoveTimeoutSeconds > 0 {
+                    pvpMoveRemainingSeconds = max(0, pvpMoveRemainingSeconds - 1)
+                    if pvpMoveRemainingSeconds == 0 {
+                        outcome = .timeout(winner: state.turn.opposite)
                         handleGameOver()
+                        break
                     }
                 }
             }

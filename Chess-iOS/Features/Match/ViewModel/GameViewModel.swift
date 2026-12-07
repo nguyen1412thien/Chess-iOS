@@ -55,11 +55,15 @@ final class GameViewModel {
     var pvpToken: String?
     var pvpLocalSide: Side?
     var pvpChatMessages: [PvPChatMessage] = []
+    var pvpTimeline: [ChatMessage] = []
     var isPvpChatOpen = false
     var pvpMoveError: String?
     var pvpRematchError: String?
     var pvpRematchNotice: String?
     var isSendingRematch = false
+    var pvpGameTimeSeconds: TimeInterval = 600
+    var pvpMoveTimeoutSeconds: TimeInterval = 60
+    var pvpMoveRemainingSeconds: TimeInterval = 60
     var whiteRemainingSeconds: TimeInterval = 600
     var blackRemainingSeconds: TimeInterval = 600
     var clockTask: Task<Void, Never>?

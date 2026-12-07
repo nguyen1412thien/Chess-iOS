@@ -92,12 +92,7 @@ struct MoveHistorySheet: View {
             .navigationTitle("Biên bản (\(vm.history.count) nước)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Đóng", systemImage: "xmark") { dismiss() }
-                        .labelStyle(.iconOnly)
-                }
-
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button {
                         let whiteName = vm.mode == .ai && vm.playerSide == .black ? "Chess AI (\(vm.aiLevel.shortTitle))" : "Trắng"
                         let blackName = vm.mode == .ai && vm.playerSide == .white ? "Chess AI (\(vm.aiLevel.shortTitle))" : "Đen"
@@ -109,6 +104,13 @@ struct MoveHistorySheet: View {
                             .labelStyle(.iconOnly)
                     }
                     .disabled(vm.history.isEmpty)
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Đóng")
                 }
             }
         }

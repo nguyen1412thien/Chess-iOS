@@ -91,7 +91,7 @@ extension MatchView {
             }
             .buttonStyle(.glass)
             .disabled(vm.history.isEmpty)
-        } else if vm.pvpRoom?.blackName != nil {
+        } else if vm.pvpRoom?.isBothPlayersJoined == true {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Button {

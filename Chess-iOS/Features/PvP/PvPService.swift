@@ -43,9 +43,20 @@ actor PvPService {
 
     // MARK: - REST API
 
-    func createRoom(playerName: String) async throws -> PvPRoom {
+    func createRoom(
+        playerName: String,
+        hostSide: String = "random",
+        gameTimeSeconds: Int = 600,
+        moveTimeoutSeconds: Int = 60
+    ) async throws -> PvPRoom {
         let trimmed = playerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let body = try JSONEncoder().encode(["playerName": trimmed.isEmpty ? "Kỳ thủ" : trimmed])
+        let payload: [String: Any] = [
+            "playerName": trimmed.isEmpty ? "Kỳ thủ" : trimmed,
+            "hostSide": hostSide,
+            "gameTimeSeconds": gameTimeSeconds,
+            "moveTimeoutSeconds": moveTimeoutSeconds
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
         return try await requestJSON(path: "/rooms", method: "POST", body: body, decodeAs: PvPRoom.self)
     }
 

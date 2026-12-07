@@ -45,12 +45,7 @@ extension GameViewModel {
     func stepReplay(_ delta: Int) {
         let current = replayIndex ?? history.count
         let next = min(max(0, current + delta), history.count)
-        if next == history.count && !gameOver {
-            replayIndex = nil
-        } else {
-            replayIndex = next
-        }
-        SoundManager.shared.playSoftMove()
+        applyReplayTransition(from: current, to: next)
     }
 
     func toggleAutoReplay() {
@@ -71,9 +66,25 @@ extension GameViewModel {
                     stopAutoReplay()
                     break
                 }
-                replayIndex = current + 1
-                SoundManager.shared.playSoftMove()
+                applyReplayTransition(from: current, to: current + 1)
             }
+        }
+    }
+
+    private func applyReplayTransition(from current: Int, to next: Int) {
+        guard next != current else { return }
+        replayIndex = (next == history.count && !gameOver) ? nil : next
+
+        if next == current + 1, history.indices.contains(next - 1) {
+            let record = history[next - 1]
+            moveIsCheck = record.isCheck
+            moveAudioID += 1
+            pendingMoveSound = (moveAudioID, record.captured != nil, record.isCheck)
+        } else if next == current - 1, history.indices.contains(current - 1) {
+            undoMoves = [history[current - 1].move]
+            undoMoveAudioID += 1
+        } else {
+            SoundManager.shared.playSoftMove()
         }
     }
 

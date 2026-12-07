@@ -159,7 +159,7 @@ extension Chess2DBoardScene {
 
     func travelProgress(_ time: CGFloat) -> CGFloat {
         let t = min(max(time, 0), 1)
-        return t * t * t * (t * (t * 6 - 15) + 10)
+        return 1 - pow(1 - t, 3)
     }
 
     func travelAction(to target: CGPoint, duration: TimeInterval, mover: PieceNode, pieceKind: PieceKind) -> SKAction {
@@ -176,7 +176,7 @@ extension Chess2DBoardScene {
             let progress = self.travelProgress(time)
             node.position = CGPoint(x: origin.x + delta.dx * progress, y: origin.y + delta.dy * progress)
             if !self.reduceMotion {
-                let endElevation = self.liftedElevation * 0.55
+                let endElevation = self.liftedElevation * 0.35
                 let baseElev = initialElevation + (endElevation - initialElevation) * progress
                 let arc = sin(.pi * progress) * (arcRatio / max(0.01, profile.liftHeightRatio))
                 let elev = min(1.20, baseElev + arc)
@@ -210,12 +210,11 @@ extension Chess2DBoardScene {
         let raisedScale = 1 + profile.liftScale * startElevation
         let impactSquashX = isCapture ? profile.captureSquashX : profile.squashX
         let impactSquashY = isCapture ? profile.captureSquashY : profile.squashY
-        let dipY: CGFloat = isCapture ? -0.015 : (isCheck ? -0.013 : -0.008)
+        let dipY: CGFloat = isCapture ? -0.010 : -0.005
 
         let poses: [(time: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat)] = [
             (0, profile.liftHeightRatio * startElevation, raisedScale, raisedScale),
-            (0.52, dipY, impactSquashX, impactSquashY),
-            (0.80, isCapture ? 0.006 : 0.003, 0.997, 1.003),
+            (0.55, dipY, impactSquashX, impactSquashY),
             (1, 0, 1, 1)
         ]
 

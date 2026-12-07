@@ -68,7 +68,7 @@ extension Chess2DBoardScene {
     }
 
     private func addSquareHighlight(at square: Square, color: UIColor) {
-        let node = SKSpriteNode(color: color, size: CGSize(width: squareSize, height: squareSize))
+        let node = SKSpriteNode(color: color, size: CGSize(width: squareSize + 0.5, height: squareSize + 0.5))
         node.position = pointForSquare(square)
         highlightLayer.addChild(node)
     }

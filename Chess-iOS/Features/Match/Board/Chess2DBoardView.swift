@@ -29,6 +29,7 @@ struct Chess2DBoardView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.allowsTransparency = true
         view.ignoresSiblingOrder = true
+        view.preferredFramesPerSecond = 120
         let scene = Chess2DBoardScene(size: CGSize(width: 400, height: 400))
         scene.scaleMode = .resizeFill
         view.presentScene(scene)

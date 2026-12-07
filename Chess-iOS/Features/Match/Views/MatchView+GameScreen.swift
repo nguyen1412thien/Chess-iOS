@@ -28,8 +28,12 @@ extension MatchView {
                     VStack(spacing: 8) {
                         MatchStatusBarView(onOpenLobby: { sheet = .lobby })
                         boardArea
+                            .padding(.bottom, 22)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        replayControls
+                            .overlay(alignment: .bottom) {
+                                replayControls
+                                    .padding(.bottom, 6)
+                            }
                     }
                     .animation(.easeInOut(duration: 0.2), value: vm.replayIndex != nil)
                 }

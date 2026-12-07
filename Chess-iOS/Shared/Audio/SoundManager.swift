@@ -79,6 +79,11 @@ final class SoundManager {
         }
     }
 
+    func playMessageReceived() {
+        if isHapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+        play("chess_message", volume: 0.78)
+    }
+
     private func prepareClips() {
         guard isEnabled else { return }
         var names = [
@@ -90,7 +95,8 @@ final class SoundManager {
             "chess_invalid",
             "chess_win",
             "chess_loss",
-            "chess_draw"
+            "chess_draw",
+            "chess_message"
         ]
         if let voice = checkVoice.resourceName {
             names.append(voice)

@@ -319,8 +319,11 @@ extension GameViewModel {
                 )
             )
         }
-        if countUnread && !isPvpChatOpen && msg.senderSide != pvpLocalSide {
-            unreadChatCount += 1
+        if countUnread && msg.senderSide != pvpLocalSide {
+            SoundManager.shared.playMessageReceived()
+            if !isPvpChatOpen {
+                unreadChatCount += 1
+            }
         }
     }
 }

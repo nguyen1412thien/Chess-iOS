@@ -24,12 +24,14 @@ extension MatchView {
                         gameOverButtonLabel("Xem lại", fillsWidth: true)
                     }
                     .buttonStyle(.glass)
+                    .foregroundStyle(.primary)
                     .disabled(vm.history.isEmpty)
 
                     Button(action: requestNewGame) {
                         gameOverButtonLabel("Ván mới", fillsWidth: true)
                     }
                     .buttonStyle(.glassProminent)
+                    .tint(accent)
                 }
             } else {
                 HStack(spacing: 8) {
@@ -37,11 +39,13 @@ extension MatchView {
                         gameOverButtonLabel("Đổi phe", fillsWidth: true)
                     }
                     .buttonStyle(.glass)
+                    .foregroundStyle(.primary)
 
                     Button { playAgain(swapSides: false) } label: {
                         gameOverButtonLabel("Đánh lại", fillsWidth: true)
                     }
                     .buttonStyle(.glassProminent)
+                    .tint(accent)
                 }
             }
         }
@@ -73,6 +77,7 @@ extension MatchView {
                     gameOverButtonLabel("Từ chối", fillsWidth: true)
                 }
                 .buttonStyle(.glass)
+                .foregroundStyle(.primary)
                 .disabled(vm.isSendingRematch)
 
                 Button {
@@ -81,6 +86,7 @@ extension MatchView {
                     gameOverButtonLabel("Chấp nhận", fillsWidth: true)
                 }
                 .buttonStyle(.glassProminent)
+                .tint(accent)
                 .disabled(vm.isSendingRematch)
             }
         } else if vm.pvpRoom?.rematchOffer != nil {
@@ -90,6 +96,7 @@ extension MatchView {
                 gameOverButtonLabel("Xem lại", fillsWidth: true)
             }
             .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .disabled(vm.history.isEmpty)
         } else if vm.pvpRoom?.isBothPlayersJoined == true {
             VStack(spacing: 8) {
@@ -100,6 +107,7 @@ extension MatchView {
                         gameOverButtonLabel("Đổi phe", fillsWidth: true)
                     }
                     .buttonStyle(.glass)
+                    .foregroundStyle(.primary)
                     .disabled(vm.isSendingRematch)
 
                     Button {
@@ -108,6 +116,7 @@ extension MatchView {
                         gameOverButtonLabel("Đấu lại", fillsWidth: true)
                     }
                     .buttonStyle(.glassProminent)
+                    .tint(accent)
                     .disabled(vm.isSendingRematch)
                 }
 
@@ -117,6 +126,7 @@ extension MatchView {
                     gameOverButtonLabel("Xem lại", fillsWidth: true)
                 }
                 .buttonStyle(.glass)
+                .foregroundStyle(.primary)
                 .disabled(vm.history.isEmpty)
             }
         }
@@ -124,7 +134,8 @@ extension MatchView {
 
     func gameOverButtonLabel(_ title: LocalizedStringKey, fillsWidth: Bool = false) -> some View {
         Text(title)
+            .font(.subheadline.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
-            .frame(minWidth: fillsWidth ? 0 : 74, maxWidth: fillsWidth ? .infinity : nil, minHeight: 32)
+            .frame(minWidth: fillsWidth ? 0 : 74, maxWidth: fillsWidth ? .infinity : nil, minHeight: 34)
     }
 }

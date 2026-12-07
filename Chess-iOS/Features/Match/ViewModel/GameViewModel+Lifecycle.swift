@@ -76,6 +76,11 @@ extension GameViewModel {
     }
 
     func startNewGame(mode: GameMode? = nil, preferredSide: Side? = nil) {
+        let targetMode = mode ?? self.mode
+        if self.mode == .pvp && targetMode != .pvp {
+            leavePvpRoom()
+        }
+        hasActiveMatch = true
         aiTask?.cancel()
         aiTask = nil
         isAIThinking = false

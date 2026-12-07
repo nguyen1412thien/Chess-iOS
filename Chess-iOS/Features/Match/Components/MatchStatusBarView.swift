@@ -5,6 +5,7 @@ struct MatchStatusBarView: View {
     @Environment(GameViewModel.self) private var vm
 
     let onOpenLobby: () -> Void
+    var onTapBar: (() -> Void)? = nil
 
     @State private var copiedCode = false
 
@@ -93,7 +94,9 @@ struct MatchStatusBarView: View {
         }
         .contentShape(RoundedRectangle(cornerRadius: 22))
         .onTapGesture {
-            if vm.mode == .pvp && vm.pvpRoom?.status == "waiting" {
+            if let onTapBar {
+                onTapBar()
+            } else if vm.mode == .pvp && vm.pvpRoom?.status == "waiting" {
                 onOpenLobby()
             } else {
                 vm.clearSelection()

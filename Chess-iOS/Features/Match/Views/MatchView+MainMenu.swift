@@ -1,6 +1,10 @@
 import SwiftUI
 
 extension MatchView {
+    private var hasActiveMatchBar: Bool {
+        vm.hasActiveMatch && (vm.mode != .pvp || vm.pvpRoom != nil)
+    }
+
     var mainMenu: some View {
         GeometryReader { geometry in
             ScrollView {
@@ -67,6 +71,17 @@ extension MatchView {
             .chessGlass(Circle(), interactive: true)
             .padding(.horizontal, 20)
             .padding(.top, 6)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 8) {
+            if hasActiveMatchBar {
+                MatchStatusBarView(
+                    onOpenLobby: { sheet = .lobby },
+                    onTapBar: { inGame = true }
+                )
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+            }
         }
     }
 

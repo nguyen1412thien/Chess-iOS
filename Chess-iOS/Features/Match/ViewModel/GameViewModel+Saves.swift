@@ -40,6 +40,7 @@ extension GameViewModel {
 
     func loadSavedGame(_ saved: SavedGame) {
         if mode == .pvp { leavePvpRoom() }
+        hasActiveMatch = true
         aiTask?.cancel()
         aiTask = nil
         isAIThinking = false

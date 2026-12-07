@@ -2,7 +2,11 @@ import Foundation
 
 extension GameViewModel {
     func enterPvpRoom(_ room: PvPRoom, localSide: Side) {
+        if pvpRoom != nil {
+            leavePvpRoom()
+        }
         let resolvedSide = room.localSide ?? localSide
+        hasActiveMatch = true
         pvpRoom = room
         pvpToken = room.playerToken
         pvpLocalSide = resolvedSide
@@ -43,6 +47,7 @@ extension GameViewModel {
         pvpServerOffsetMs = 0
         pvpSyncTask?.cancel()
         pvpSyncTask = nil
+        hasActiveMatch = false
         pvpRoom = nil
         pvpToken = nil
         pvpLocalSide = nil

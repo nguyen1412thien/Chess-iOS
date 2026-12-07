@@ -14,6 +14,7 @@ final class GameViewModel {
 
     // Mode & Players
     var mode: GameMode = .ai
+    var hasActiveMatch = false
     var playerSide: Side = .white
     var aiLevel: AILevel = .club
     var preferredAISide: Side? = .white // nil means random

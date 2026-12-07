@@ -83,11 +83,7 @@ extension MatchView {
             size: toolbarHeight,
             openSettings: { sheet = .settings },
             openMainMenu: {
-                if vm.gameOver {
-                    returnToMainMenu()
-                } else {
-                    confirmation = .mainMenu
-                }
+                returnToMainMenu()
             },
             flipBoard: { vm.flipBoard() },
             openSaves: { sheet = .saves },
@@ -115,9 +111,7 @@ extension MatchView {
     }
 
     func returnToMainMenu() {
-        if vm.mode == .pvp {
-            vm.leavePvpRoom()
-        }
+        vm.stopAutoReplay()
         inGame = false
     }
 

@@ -9,6 +9,7 @@ extension GameViewModel {
                 guard !Task.isCancelled, mode == .pvp, !gameOver else { break }
                 // Clock only ticks once both players are in the room
                 guard pvpRoom?.isBothPlayersJoined == true else { continue }
+                guard pvpCountdownSeconds == nil && pvpRoom?.isCountdownActive != true else { continue }
 
                 if pvpGameTimeSeconds > 0 {
                     if state.turn == .white {

@@ -272,6 +272,8 @@ actor PvPService {
             return env.room.map { .gameOver($0) }
         case "rematch_updated":
             return env.room.map { .rematchUpdated($0, restarted: env.rematch?.restarted ?? false) }
+        case "countdown_finished":
+            return env.room.map { .countdownFinished($0) }
         case "chat_message":
             return env.message.map { .chatMessage($0) }
         case "error":

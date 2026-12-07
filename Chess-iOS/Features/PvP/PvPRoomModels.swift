@@ -66,10 +66,17 @@ struct PvPRoom: Equatable, Codable, Identifiable, Sendable {
     let whiteRemainingSeconds: Double?
     let blackRemainingSeconds: Double?
     let moveRemainingSeconds: Double?
+    let countdownEndsAtMs: Double?
+    let countdownRemainingSeconds: Int?
+    let serverTimeMs: Double?
     let chat: [PvPChatMessage]?
 
     var isBothPlayersJoined: Bool {
         whiteName != nil && blackName != nil
+    }
+
+    var isCountdownActive: Bool {
+        status == "countdown"
     }
 }
 
@@ -137,6 +144,7 @@ enum PvPServerEvent: Sendable {
     case moveMade(PvPRoom)
     case gameOver(PvPRoom)
     case rematchUpdated(PvPRoom, restarted: Bool)
+    case countdownFinished(PvPRoom)
     case chatMessage(PvPChatMessage)
     case serverError(code: String?, message: String)
     case disconnected

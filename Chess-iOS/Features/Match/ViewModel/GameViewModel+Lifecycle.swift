@@ -39,6 +39,9 @@ extension GameViewModel {
         if mode == .pvp && pvpRoom?.isBothPlayersJoined != true {
             return "Đang chờ đối thủ vào phòng..."
         }
+        if mode == .pvp, let sec = pvpCountdownSeconds {
+            return "Trận đấu bắt đầu sau \(sec)s..."
+        }
         if mode == .ai && isAIThinking {
             return "Máy đang suy nghĩ..."
         }
@@ -65,7 +68,10 @@ extension GameViewModel {
         case .ai:
             return state.turn == playerSide && !isAIThinking
         case .pvp:
-            return pvpRoom?.isBothPlayersJoined == true && state.turn == pvpLocalSide
+            return pvpRoom?.isBothPlayersJoined == true
+                && pvpCountdownSeconds == nil
+                && pvpRoom?.isCountdownActive != true
+                && state.turn == pvpLocalSide
         }
     }
 

@@ -51,6 +51,38 @@ extension MatchView {
             if vm.gameOver && vm.replayIndex == nil {
                 gameOverOverlay
                     .padding(8)
+            } else if vm.mode == .pvp,
+                      let count = vm.pvpCountdownSeconds,
+                      count > 0,
+                      vm.replayIndex == nil,
+                      !vm.gameOver {
+                GeometryReader { geo in
+                    let side = min(geo.size.width, geo.size.height)
+                    let frameMargin = max(14, side * 0.048)
+                    let playable = max(80, side - frameMargin * 2)
+                    let squareSize = playable / 8.0
+                    let badgeSize = squareSize * 0.88
+
+                    ZStack {
+                        Circle()
+                            .fill(Color.black.opacity(0.78))
+                            .overlay(
+                                Circle()
+                                    .strokeBorder(Color.white.opacity(0.88), lineWidth: 2)
+                            )
+                            .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+
+                        Text("\(count)")
+                            .font(.system(size: badgeSize * 0.58, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .id(count)
+                    }
+                    .frame(width: badgeSize, height: badgeSize)
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.75), value: count)
+                }
+                .allowsHitTesting(false)
             }
         }
     }

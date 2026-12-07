@@ -37,6 +37,10 @@ extension GameViewModel {
 
     func leavePvpRoom() {
         stopMatchClock()
+        pvpCountdownTask?.cancel()
+        pvpCountdownTask = nil
+        pvpCountdownSeconds = nil
+        pvpServerOffsetMs = 0
         pvpSyncTask?.cancel()
         pvpSyncTask = nil
         pvpRoom = nil
@@ -70,13 +74,18 @@ extension GameViewModel {
                     self.applyPvPRoomSnapshot(room)
                 case .playerJoined(let room):
                     self.applyPvPRoomSnapshot(room)
-                    SoundManager.shared.playGameStart()
+                    if room.status != "countdown" {
+                        SoundManager.shared.playGameStart()
+                    }
                 case .moveMade(let room):
                     self.applyPvPRoomSnapshot(room)
                 case .gameOver(let room):
                     self.applyPvPRoomSnapshot(room)
                 case .rematchUpdated(let room, let restarted):
                     self.applyPvPRoomSnapshot(room, forceResetOnRematch: restarted)
+                case .countdownFinished(let room):
+                    self.applyPvPRoomSnapshot(room)
+                    SoundManager.shared.playGameStart()
                 case .chatMessage(let msg):
                     self.appendPvpChatMessage(msg)
                 case .serverError(_, let message):
@@ -99,6 +108,11 @@ extension GameViewModel {
     func applyPvPRoomSnapshot(_ room: PvPRoom, isInitialSync: Bool = false, forceResetOnRematch: Bool = false) {
         let previousSide = pvpLocalSide
         pvpRoom = room
+
+        if let serverTimeMs = room.serverTimeMs {
+            pvpServerOffsetMs = serverTimeMs - Date().timeIntervalSince1970 * 1000
+        }
+        syncPvpCountdown(from: room)
 
         if let side = room.localSide {
             pvpLocalSide = side
@@ -174,6 +188,37 @@ extension GameViewModel {
             }
         } else {
             pvpRematchNotice = nil
+        }
+    }
+
+    private func syncPvpCountdown(from room: PvPRoom) {
+        pvpCountdownTask?.cancel()
+        pvpCountdownTask = nil
+
+        if room.status == "countdown", let endsAtMs = room.countdownEndsAtMs {
+            let computeRemaining: () -> Int? = { [weak self] in
+                guard let self else { return nil }
+                let nowServerMs = Date().timeIntervalSince1970 * 1000 + self.pvpServerOffsetMs
+                let remainingMs = endsAtMs - nowServerMs
+                guard remainingMs > 0 else { return nil }
+                return min(5, max(1, Int(ceil(remainingMs / 1000.0))))
+            }
+
+            pvpCountdownSeconds = computeRemaining()
+
+            pvpCountdownTask = Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    guard !Task.isCancelled else { break }
+                    let remaining = computeRemaining()
+                    self.pvpCountdownSeconds = remaining
+                    if remaining == nil {
+                        break
+                    }
+                }
+            }
+        } else {
+            pvpCountdownSeconds = nil
         }
     }
 

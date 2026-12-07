@@ -68,6 +68,9 @@ final class GameViewModel {
     var blackRemainingSeconds: TimeInterval = 600
     var clockTask: Task<Void, Never>?
     var pvpSyncTask: Task<Void, Never>?
+    var pvpCountdownSeconds: Int? = nil
+    var pvpServerOffsetMs: Double = 0
+    var pvpCountdownTask: Task<Void, Never>?
 
     // Settings (persisted)
     var theme: ChessTheme {
